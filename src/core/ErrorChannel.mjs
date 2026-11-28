@@ -298,6 +298,8 @@ function _forward(level, tag, args) {
     if (tag.includes("[Lavalink]") && /ECONNREFUSED/i.test(body)) return;
     /* Suppress routine boot recovery deferred resolution warnings */
     if (tag.includes("[BootRecovery]") && /keeping the 24\/7 setting/i.test(body)) return;
+    /* Suppress expected trackstream HTTP 403 fallback warnings (immediately recovered via loadstream) */
+    if (tag.includes("[AudioBridge]") && /Trackstream playback failed, falling back/i.test(body)) return;
     const now = Date.now();
     const key = `${level}|${tag}|${(body || tag).slice(0, 200)}`;
     const last = _forwardDedup.get(key);
