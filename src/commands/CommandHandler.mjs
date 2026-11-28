@@ -562,7 +562,20 @@ export class CommandHandler extends EventEmitter {
    * @returns {import('./CommandBuilder.mjs').CommandBuilder[]}
    */
   addCommand(builder) {
-    this.commandNames.push(...builder.aliases);
+    if (builder?.name) {
+      const lowerName = String(builder.name).toLowerCase();
+      if (!this.commandNames.includes(lowerName)) {
+        this.commandNames.push(lowerName);
+      }
+    }
+    if (Array.isArray(builder?.aliases)) {
+      for (const al of builder.aliases) {
+        const lowerAl = String(al).toLowerCase();
+        if (!this.commandNames.includes(lowerAl)) {
+          this.commandNames.push(lowerAl);
+        }
+      }
+    }
     this.commands.push(builder);
     this.commands.sort((a, b) => {
       let A = a.name.toUpperCase();

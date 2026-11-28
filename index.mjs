@@ -14,19 +14,21 @@ const remix = new Remix();
 initErrorChannel({ config: remix.config, client: remix.client, locale: remix.locale });
 
 /**
- * Check whether an error is a known-ignorable WebSocket transport crash from
- * the fluxer.js ws or undici internals.
+ * Check whether an error is a known-ignorable WebSocket transport crash or
+ * Gateway error from the fluxer.js ws or undici internals.
  * @param {Error} err - The error to check.
  * @returns {boolean} True if the error should be silently recovered.
  */
 const isIgnorableWsCrash = (err) => {
   const message = String(err?.message ?? err ?? "");
   const stack = String(err?.stack ?? "");
-  return message === "WebSocket error" &&
-      (
-        stack.includes("@fluxerjs/ws/dist/index.mjs") ||
-        stack.includes("node:internal/deps/undici/undici")
-      );
+  if (message.includes("Gateway error:") || message.includes("VOICE_MEMBER_TIMED_OUT")) return true;
+  if (message === "WebSocket error") return true;
+  return (
+    stack.includes("@fluxerjs/ws/dist/index.mjs") ||
+    stack.includes("@fluxerjs/ws") ||
+    stack.includes("node:internal/deps/undici/undici")
+  );
 };
 
 /**

@@ -159,10 +159,9 @@ class GatewayHandler {
               return;
             }
 
+            /* Opcode 12 (GatewayError): command/voice request error (e.g. VOICE_MEMBER_TIMED_OUT), not a disconnect */
             if (payload?.op === GatewayOpcodes.GatewayError || payload?.op === 12) {
               logger.warn("[Gateway] GatewayError (12) received from Fluxer:", payload.d);
-              remix._gatewayConnected = false;
-              if (!remix._lastGatewayDisconnect) remix._lastGatewayDisconnect = Date.now();
               return;
             }
 

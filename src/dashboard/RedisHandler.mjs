@@ -43,6 +43,8 @@ export class RedisHandler {
 
   /** @private @type {{main: number, subscriber: number}} Consecutive socket errors since the last successful connect, per client. */
   _errorStreaks = { main: 0, subscriber: 0 };
+  /** @private @type {{main: number, subscriber: number}} Last time an error was logged to prevent log floods. */
+  _lastLogTimes = { main: 0, subscriber: 0 };
 
   /**
    * Create a new RedisHandler and immediately begin connecting.
@@ -61,14 +63,22 @@ export class RedisHandler {
 
     this.client = createClient(clientOpts);
     this.client.on("error", (err) => {
-      logger.warn("[Redis/Main] Error:", err.message);
+      const now = Date.now();
+      if (now - this._lastLogTimes.main > 30_000) {
+        this._lastLogTimes.main = now;
+        logger.warn("[Redis/Main] Error:", err.message);
+      }
       this._noteErrorStreak("main");
     });
     this.client.on("ready", () => { this._errorStreaks.main = 0; });
 
     this.subscriber = this.client.duplicate();
     this.subscriber.on("error", (err) => {
-      logger.warn("[Redis/Subscriber] Error:", err.message);
+      const now = Date.now();
+      if (now - this._lastLogTimes.subscriber > 30_000) {
+        this._lastLogTimes.subscriber = now;
+        logger.warn("[Redis/Subscriber] Error:", err.message);
+      }
       this._noteErrorStreak("subscriber");
     });
     this.subscriber.on("ready", () => { this._errorStreaks.subscriber = 0; });

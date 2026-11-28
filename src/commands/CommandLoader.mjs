@@ -132,26 +132,30 @@ export class CommandLoader {
     return Promise.all(files.map(async commandFile => {
       const file = path.join(dir, commandFile);
 
-      const cData = this.canonData(await import(pathToFileURL(file).href));
+      try {
+        const cData = this.canonData(await import(pathToFileURL(file).href));
 
-      const builder = (typeof cData.command === "function")
-          ? cData.command.call(this.context)
-          : cData.command;
+        const builder = (typeof cData.command === "function")
+            ? cData.command.call(this.context)
+            : cData.command;
 
-      if (!builder) return logger.warn("No builder returned. Skipping '" + commandFile + "'");
+        if (!builder) return logger.warn("No builder returned. Skipping '" + commandFile + "'");
 
-      if (cData.exportDef)
-        this.context[cData.exportDef.name] = cData.exportDef.object;
+        if (cData.exportDef)
+          this.context[cData.exportDef.name] = cData.exportDef.object;
 
-      this.commands.addCommand(builder);
-      this.commandFiles.set(builder.uid, file);
+        this.commands.addCommand(builder);
+        this.commandFiles.set(builder.uid, file);
 
-      if (!cData.run) return;
+        if (!cData.run) return;
 
-      this.runnables.set(builder.uid, cData.run);
-      builder.subcommands.forEach(sub => {
-        this.runnables.set(sub.uid, cData.run);
-      });
+        this.runnables.set(builder.uid, cData.run);
+        builder.subcommands.forEach(sub => {
+          this.runnables.set(sub.uid, cData.run);
+        });
+      } catch (err) {
+        logger.error(`[CommandLoader] Failed to load command '${commandFile}':`, err?.message ?? err);
+      }
     }));
   }
 }

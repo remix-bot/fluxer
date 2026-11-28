@@ -43,7 +43,12 @@ export async function run(msg, data) {
   }
 
   const userId = cleanId(msg.author?.id ?? msg.message?.author?.id ?? msg.member?.user?.id ?? msg.user?.id);
-  const authorName = msg.author?.username ?? msg.message?.author?.username ?? "User";
+  const authorName = msg.author?.username
+    ?? msg.message?.author?.username
+    ?? msg.member?.user?.username
+    ?? msg.user?.username
+    ?? msg.author?.name
+    ?? "User";
   const guildId = cleanId(getMessageGuildId(msg));
   const prefix = this.handler.getPrefix(guildId) || "%";
   const embedColor = getGlobalColor() || COLOR_PRIMARY;
@@ -278,6 +283,7 @@ export async function run(msg, data) {
     if (totalCount === 0) {
       const embed = new EmbedBuilder()
         .setColor(embedColor)
+        .setAuthor({ name: this.t(msg, "responses.fav.listTitle", { user: authorName, prefix }) })
         .setDescription(this.t(msg, "responses.fav.empty", { prefix }));
       return msg.reply({ embeds: [embed] });
     }

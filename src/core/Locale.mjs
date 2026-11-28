@@ -191,18 +191,25 @@ export class Locale {
     if (value === undefined) return key;
     if (typeof value !== "string") return key;
 
+    /* Auto-resolve prefix for substitution */
+    const prefix = replacements.prefix ?? this._getPrefix(guildId);
+
+    /* Substitute placeholders, supporting both {{name}} and {name} forms */
     for (const [placeholder, val] of Object.entries(replacements)) {
       const escaped = placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const replacement = String(val ?? "");
       value = value.replace(
-        new RegExp(`\\{\\{${escaped}\\}\\}`, "g"),
+        new RegExp(`\\{\\{?${escaped}\\}\\}?`, "g"),
         () => replacement
       );
     }
 
+    /* Auto-substitute {{prefix}}, {prefix}, and $prefix if still present */
+    if (/\{\{?prefix\}\}?/i.test(value)) {
+      value = value.replace(/\{\{?prefix\}\}?/gi, () => String(prefix));
+    }
     if (value.includes("$prefix")) {
-      const prefix = this._getPrefix(guildId);
-      value = value.replace(/\$prefix/gi, prefix);
+      value = value.replace(/\$prefix/gi, () => String(prefix));
     }
 
     return value;

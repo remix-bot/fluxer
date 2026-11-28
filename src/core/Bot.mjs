@@ -752,6 +752,7 @@ class Remix {
 
       if (typeof this.client?.on === "function" && !this.client._fluxerShardEventsBound) {
         this.client._fluxerShardEventsBound = true;
+        this.client.on("error", (err) => logWsError("Client", err));
         this.client.on("shardDisconnect", () => {
           this._gatewayConnected = false;
           if (!this._lastGatewayDisconnect) this._lastGatewayDisconnect = Date.now();

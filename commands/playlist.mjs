@@ -141,7 +141,12 @@ export async function run(msg, data) {
   }
 
   const userId = cleanId(msg.author?.id ?? msg.message?.author?.id ?? msg.member?.user?.id ?? msg.user?.id);
-  const authorName = msg.author?.username ?? msg.message?.author?.username ?? "User";
+  const authorName = msg.author?.username
+    ?? msg.message?.author?.username
+    ?? msg.member?.user?.username
+    ?? msg.user?.username
+    ?? msg.author?.name
+    ?? "User";
   const guildId = cleanId(getMessageGuildId(msg));
   const prefix = this.handler.getPrefix(guildId) || "%";
   const embedColor = getGlobalColor() || COLOR_PRIMARY;

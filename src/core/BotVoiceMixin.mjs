@@ -588,7 +588,25 @@ const BotVoiceMixin = {
           continue;
         }
 
-        const player = await this._spawnPlayer(guildId, channelId);
+        /* Check if bot is currently timed out in this guild before attempting to join voice */
+        const guild = this.client?.guilds?.get?.(guildId);
+        const me = guild?.members?.me ?? guild?.members?.get?.(this.client?.user?.id);
+        const timeoutUntil = me?.communicationDisabledUntilTimestamp
+          ?? (me?.communicationDisabledUntil ? new Date(me.communicationDisabledUntil).getTime() : 0);
+        if (timeoutUntil && timeoutUntil > Date.now()) {
+          logger.warn(`[Restore] Bot is currently timed out in guild ${guildId} until ${new Date(timeoutUntil).toISOString()} — dropping snapshot.`);
+          await store.clearSnapshot(guildId);
+          continue;
+        }
+
+        let player = null;
+        try {
+          player = await this._spawnPlayer(guildId, channelId);
+        } catch (spawnErr) {
+          logger.warn(`[Restore] Failed to spawn player for guild ${guildId} channel ${channelId}:`, spawnErr?.message ?? spawnErr);
+          await store.clearSnapshot(guildId).catch(() => {});
+          continue;
+        }
 
         const applied = await this._applyPlayerSnapshot(player, snap, { announce: true });
         if (!applied.count) {

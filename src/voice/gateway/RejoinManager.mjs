@@ -30,6 +30,16 @@ const RejoinManager = {
    * @private
    */
   async _attemptRejoin(channelId, guildId, maxRetries = 3, baseDelay = 5_000, context = 'Rejoin') {
+    /* Check if bot is currently timed out in this guild */
+    const guild = this.remix?.client?.guilds?.get?.(guildId);
+    const me = guild?.members?.me ?? guild?.members?.get?.(this.remix?.client?.user?.id);
+    const timeoutUntil = me?.communicationDisabledUntilTimestamp
+      ?? (me?.communicationDisabledUntil ? new Date(me.communicationDisabledUntil).getTime() : 0);
+    if (timeoutUntil && timeoutUntil > Date.now()) {
+      logger.warn(`[${context}] Bot is currently timed out in guild ${guildId} until ${new Date(timeoutUntil).toISOString()} — skipping rejoin.`);
+      return null;
+    }
+
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         const player = await this.remix._spawnPlayer(guildId, channelId);
@@ -45,7 +55,9 @@ const RejoinManager = {
             || errMsg.includes("Permission")
             || errMsg.includes("Bot lacks")
             || errMsg.includes("403")
-            || errMsg.includes("Unauthorized");
+            || errMsg.includes("Unauthorized")
+            || errMsg.includes("VOICE_MEMBER_TIMED_OUT")
+            || errMsg.includes("timed out");
 
         const isTransientError = !isPermissionError && (
                errMsg.includes("track publication timed out")
