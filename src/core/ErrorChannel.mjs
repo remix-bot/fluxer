@@ -288,20 +288,21 @@ function _forward(level, tag, args) {
     if (typeof tag !== "string") return;
     if (tag.startsWith("[ErrorChannel]") || tag.startsWith("[Error_Handling]")) return;
     const body = _formatArgs(args);
+    const fullText = `${tag} ${body}`;
     /* Suppress expected external not-found lookups from generating alarmist telemetry warnings */
-    if (tag.includes("[LastFm]") && (/not found|error 6:/i.test(body) || /Track not found/i.test(body))) return;
+    if (fullText.includes("[LastFm]") && (/not found|error 6:/i.test(fullText) || /Track not found/i.test(fullText))) return;
     /* Suppress status card incident publications and transient socket drops from creating telemetry warnings */
-    if (tag.includes("[StatusChannel]") && (/Incident published for/i.test(tag) || /Incident published for/i.test(body) || /other side closed/i.test(body) || /fetch failed/i.test(body))) return;
+    if (fullText.includes("[StatusChannel]") && (/Incident published for/i.test(fullText) || /other side closed/i.test(fullText) || /fetch failed/i.test(fullText))) return;
     /* Suppress benign search fallback and candidate exploration warnings */
-    if (tag.includes("[Player]") && (/Free text search candidate/i.test(tag) || /search candidate.*failed/i.test(tag))) return;
+    if (fullText.includes("[Player]") && (/Free text search candidate/i.test(fullText) || /search candidate.*failed/i.test(fullText))) return;
     /* Suppress transient node reconnect retry connection refused errors while audio engine boots */
-    if (tag.includes("[Lavalink]") && /ECONNREFUSED/i.test(body)) return;
+    if (fullText.includes("[Lavalink]") && /ECONNREFUSED/i.test(fullText)) return;
     /* Suppress routine boot recovery deferred resolution warnings */
-    if (tag.includes("[BootRecovery]") && /keeping the 24\/7 setting/i.test(body)) return;
+    if (fullText.includes("[BootRecovery]") && /keeping the 24\/7 setting/i.test(fullText)) return;
     /* Suppress expected trackstream HTTP 403 fallback warnings (immediately recovered via loadstream) */
-    if (tag.includes("[AudioBridge]") && /Trackstream playback failed, falling back/i.test(body)) return;
+    if (fullText.includes("[AudioBridge]") && /Trackstream playback failed, falling back|HTTP 403/i.test(fullText)) return;
     /* Suppress transient announcement network blips (HTTP/2 GOAWAY, fetch failed) */
-    if (tag.includes("[_spawnPlayer]") && /GOAWAY|fetch failed|ECONNRESET/i.test(body)) return;
+    if (fullText.includes("[_spawnPlayer]") && /GOAWAY|fetch failed|ECONNRESET/i.test(fullText)) return;
     const now = Date.now();
     const key = `${level}|${tag}|${(body || tag).slice(0, 200)}`;
     const last = _forwardDedup.get(key);

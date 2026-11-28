@@ -394,7 +394,7 @@ export class FluxerAudioBridge extends EventEmitter {
     } catch (e) {
       if (generation !== this._playGeneration) return "stopped";
       if (this._stopped || !this._playing) return "stopped";
-      logger.warn("[AudioBridge] Trackstream playback failed, falling back: " + e.message);
+      logger.player("[AudioBridge] Trackstream playback failed, falling back to loadstream: " + e.message);
       return null;
     }
 
@@ -569,7 +569,7 @@ export class FluxerAudioBridge extends EventEmitter {
     } catch (e) {
       if (stale()) return "stopped";
       if (this._stopped || !this._playing) return "stopped";
-      logger.warn("[AudioBridge] Trackstream playback failed, falling back: " + e.message);
+      logger.player("[AudioBridge] Trackstream playback failed, falling back to loadstream: " + e.message);
       return null;
     }
 
