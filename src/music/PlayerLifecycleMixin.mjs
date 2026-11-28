@@ -303,6 +303,11 @@ const PlayerLifecycleMixin = {
       return null;
     }
 
+    if (channel?.rtcP2p) {
+      message.reply("❌ This voice channel uses peer-to-peer audio (P2P), which bots cannot join. Please use a LiveKit-backed voice channel!");
+      return null;
+    }
+
     if (!botHasVoicePermissions(this.commands?.client, cid)) {
       message.reply(
           this._t(message, "responses.join.joinFailedPerms", { channel: cleanId(cid) })

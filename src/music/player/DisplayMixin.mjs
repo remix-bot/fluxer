@@ -185,7 +185,7 @@ const DisplayMixin = {
     if (current.type === "radio") {
       sourceName = this._t("responses.play.sourceRadio");
       sourceIcon = "📻";
-    } else if (current.type === "attachment" || current.url?.includes("fluxerusercontent.com") || current.url?.includes("cdn.fluxer.app")) {
+    } else if (current.type === "attachment" || current.url?.includes("fluxerusercontent.com") || current.url?.includes("cdn.fluxer.app") || current.url?.includes("cdn.fluxer.com")) {
       sourceName = this._t("responses.play.sourceAttachment");
       sourceIcon = "📎";
     } else if (current.spotifyUrl || current.type === "spotify") {

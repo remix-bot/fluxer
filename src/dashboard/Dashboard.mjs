@@ -62,12 +62,14 @@ class Dashboard {
               .filter(Boolean);
 
         case "user": {
+          if (!data.key) return { error: "User not found" };
           const user = await this.remix.client.users.fetch(data.key).catch(() => null);
           if (!user) return { error: "User not found" };
           return Dashboard.convertUser(user);
         }
 
         case "sharedServers": {
+          if (!data.key) return { error: "User not found" };
           const sharedUser = await this.remix.client.users.fetch(data.key).catch(() => null);
           if (!sharedUser) return { error: "User not found" };
           return await this.remix.getSharedServers(sharedUser);
@@ -75,9 +77,10 @@ class Dashboard {
 
         case "server": {
           try {
+            if (!data.key) return { error: "Server not found" };
             const guild = await this.remix.client.guilds.fetch(data.key).catch(() => null);
             if (!guild) return { error: "Server not found" };
-            const member = await guild.members.fetch(data.accessor).catch(() => null);
+            const member = data.accessor ? await guild.members.fetch(data.accessor).catch(() => null) : null;
             const channels = await guild.fetchChannels();
             const server = Dashboard.convertServer(guild);
             if (!member) {

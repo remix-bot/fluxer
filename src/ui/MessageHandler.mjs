@@ -243,11 +243,12 @@ export class MessageHandler {
    * @returns {Promise<Message|null>}
    */
   async getOrFetch(id, channelId) {
+    if (!id || !channelId) return null;
     const cached = this.get(id);
     if (cached) return cached;
     const channel = await this.client.channels.fetch(channelId).catch(() => null);
     if (!channel) return null;
-    const raw = await channel.messages?.fetch?.(id);
+    const raw = await channel.messages?.fetch?.(id).catch(() => null);
     return raw ? new Message(raw, this) : null;
   }
 
@@ -267,6 +268,7 @@ export class MessageHandler {
    * @returns {Promise<Channel>}
    */
   async getOrFetchChannel(id) {
+    if (!id) return new Channel(null, this);
     const c = this.getChannel(id);
     if (c?.channel) return c;
     const raw = await this.client.channels.fetch(id).catch(() => undefined);
@@ -829,9 +831,11 @@ export class MessageHandler {
    * @throws {Error} If channel not found or not a guild channel.
    */
   async joinChannel(channelId) {
+    if (!channelId) throw new Error("Invalid voice channel ID.");
     const { getVoiceManager } = await import("@fluxerjs/voice");
     const channel = await this.client.channels.fetch(channelId).catch(() => null);
     if (!channel) throw new Error("Voice channel not found.");
+    if (channel.rtcP2p) throw new Error("This channel uses peer-to-peer voice, which bots cannot join.");
 
     const isGuildChannel = channel.isGuild?.() ?? ("guildId" in channel);
     if (!isGuildChannel) throw new Error("Cannot join a non-guild voice channel.");
