@@ -300,6 +300,8 @@ function _forward(level, tag, args) {
     if (tag.includes("[BootRecovery]") && /keeping the 24\/7 setting/i.test(body)) return;
     /* Suppress expected trackstream HTTP 403 fallback warnings (immediately recovered via loadstream) */
     if (tag.includes("[AudioBridge]") && /Trackstream playback failed, falling back/i.test(body)) return;
+    /* Suppress transient announcement network blips (HTTP/2 GOAWAY, fetch failed) */
+    if (tag.includes("[_spawnPlayer]") && /GOAWAY|fetch failed|ECONNRESET/i.test(body)) return;
     const now = Date.now();
     const key = `${level}|${tag}|${(body || tag).slice(0, 200)}`;
     const last = _forwardDedup.get(key);

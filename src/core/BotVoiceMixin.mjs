@@ -389,14 +389,27 @@ const BotVoiceMixin = {
         const payload = typeof m === "object" && Array.isArray(m.embeds)
           ? { ...m, allowedMentions: { parse: [] } }
           : { embeds: [new EmbedBuilder().setColor(getGlobalColor()).setDescription(m)], allowedMentions: { parse: [] } };
-        ch.send(payload).catch(err => {
-          if (err.code === 'MISSING_PERMISSIONS' || err.statusCode === 403) {
-            player.textChannel = null;
-            logger.warn(`[_spawnPlayer] Cannot send announcement in channel ${ch.id} — missing permissions`);
-          } else {
-            logger.warn(`[_spawnPlayer] Failed to send announcement in channel ${ch.id}:`, err?.message ?? err);
+
+        /* Send announcement with automatic single retry on transient HTTP/2 GOAWAY or network resets */
+        const sendAnnouncement = async (retries = 1) => {
+          try {
+            await ch.send(payload);
+          } catch (err) {
+            const errMsg = String(err?.message || err?.cause?.message || err);
+            const isTransient = /GOAWAY|ECONNRESET|ETIMEDOUT|fetch failed|socket hang up/i.test(errMsg);
+            if (isTransient && retries > 0) {
+              await new Promise(r => setTimeout(r, 600));
+              return sendAnnouncement(retries - 1);
+            }
+            if (err.code === 'MISSING_PERMISSIONS' || err.statusCode === 403) {
+              player.textChannel = null;
+              logger.warn(`[_spawnPlayer] Cannot send announcement in channel ${ch.id} — missing permissions`);
+            } else {
+              logger.warn(`[_spawnPlayer] Failed to send announcement in channel ${ch.id}:`, errMsg);
+            }
           }
-        });
+        };
+        sendAnnouncement();
       } catch(e) {
         logger.warn("[Player] Song announcement error:", e?.message);
       }
