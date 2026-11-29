@@ -9,7 +9,8 @@ import { RemoteSettingsManager } from "../src/db/Settings.mjs";
 import fs from "node:fs";
 import { logger } from "../src/core/Logger.mjs";
 
-const config = JSON.parse(fs.readFileSync(new URL("../config.json", import.meta.url)));
+const configPath = process.env.CONFIG_PATH || new URL("../config.json", import.meta.url);
+const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 
 const botId = config.botId ?? null;
 

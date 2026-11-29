@@ -49,18 +49,21 @@ import { logger } from "./src/core/Logger.mjs";
  * @returns {{token: string, sharding?: object}} The parsed config.
  */
 function loadConfig() {
+  const configPath = process.env.CONFIG_PATH || "config.json";
   let config;
   try {
-    config = JSON.parse(fs.readFileSync("config.json", "utf8"));
+    config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   } catch (e) {
     const reason = e.code === "ENOENT"
-        ? "config.json not found. Copy config_example.json → config.json and fill in your values."
-        : `config.json is malformed JSON: ${e.message}`;
+        ? `${configPath} not found. Copy config_example.json → config.json and fill in your values.`
+        : e.code === "EACCES"
+          ? `Permission denied opening ${configPath} (EACCES). Check file read permissions.`
+          : `${configPath} is malformed JSON: ${e.message}`;
     console.error(`[Sharding] FATAL: ${reason}`);
     process.exit(1);
   }
   if (config.token == null) {
-    console.error('[Sharding] FATAL: config.json is missing required key "token".');
+    console.error(`[Sharding] FATAL: ${configPath} is missing required key "token".`);
     process.exit(1);
   }
   return config;
@@ -154,7 +157,7 @@ const shutdown = async (sig) => {
   manager.respawn = false;
   logger.recovery(`\n[Sharding] ${sig} received — waiting for shard processes to flush queue snapshots and exit...`);
 
-  // Send SIGTERM to all child processes so their saveAndExit / Bot.gracefulShutdown runs
+  /* Send SIGTERM to all child processes so their saveAndExit / Bot.gracefulShutdown runs */
   const exitPromises = [];
   if (manager.shards) {
     for (const shard of manager.shards.values()) {

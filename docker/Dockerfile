@@ -20,6 +20,7 @@ RUN apt-get update && \
       tini \
       curl \
       ca-certificates \
+      gosu \
     && \
     rm -rf /var/lib/apt/lists/*
 
@@ -31,8 +32,6 @@ COPY --from=builder --chown=10001:10001 /app ./
 
 RUN chmod +x docker/docker-entrypoint.sh && \
     mkdir -p /app/storage && chown -R 10001:10001 /app
-
-USER 10001:10001
 
 EXPOSE 80
 

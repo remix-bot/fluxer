@@ -104,20 +104,23 @@ class Remix {
    * load modules, and log in.
    */
   constructor() {
+    const configPath = process.env.CONFIG_PATH || "config.json";
     let config;
     try {
-      config = JSON.parse(fs.readFileSync("config.json", "utf8"));
+      config = JSON.parse(fs.readFileSync(configPath, "utf8"));
     } catch (e) {
       const reason = e.code === "ENOENT"
-          ? "config.json not found. Copy config_example.json → config.json and fill in your values."
-          : `config.json is malformed JSON: ${e.message}`;
+          ? `${configPath} not found. Copy config_example.json → config.json and fill in your values.`
+          : e.code === "EACCES"
+            ? `Permission denied opening ${configPath} (EACCES). Check file read permissions.`
+            : `${configPath} is malformed JSON: ${e.message}`;
       console.error(`[Startup] FATAL: ${reason}`);
       process.exit(1);
     }
     const REQUIRED_KEYS = ["token", "mysql"];
     for (const key of REQUIRED_KEYS) {
       if (config[key] == null) {
-        console.error(`[Startup] FATAL: config.json is missing required key "${key}".`);
+        console.error(`[Startup] FATAL: ${configPath} is missing required key "${key}".`);
         process.exit(1);
       }
     }

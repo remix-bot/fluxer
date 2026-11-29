@@ -14,7 +14,7 @@ services:
       nodelink:
         condition: service_healthy
     volumes:
-      - ./config.json:/app/config.json
+      - ./config.json:/app/config.json:ro
       - ../storage:/app/storage
     environment:
       - TZ=${TZ:-UTC}
