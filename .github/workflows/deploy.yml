@@ -51,43 +51,52 @@ jobs:
         run: |
           python3 -c '
           import os, sys, base64, json
+          try:
+              import yaml
+          except ImportError:
+              yaml = None
 
           raw = os.environ.get("KUBE_CONFIG_DATA", "").strip()
           if not raw:
               print("::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions.", file=sys.stderr)
               sys.exit(1)
 
-          content = None
+          content = raw.lstrip("\ufeff").replace("\r\n", "\n")
 
           try:
-              decoded = base64.b64decode(raw)
-              decoded_text = decoded.decode("utf-8-sig", errors="strict")
-              if any(k in decoded_text for k in ("apiVersion", "clusters", "contexts", "users")):
-                  content = decoded_text
+              dec = base64.b64decode(content)
+              dec_str = dec.decode("utf-8-sig", errors="strict")
+              if any(k in dec_str for k in ("apiVersion", "clusters", "contexts", "users")):
+                  content = dec_str
           except Exception:
               pass
 
-          if not content:
-              content = raw
-
-          content = content.lstrip("\ufeff \t\r\n").replace("\r\n", "\n")
-
           for _ in range(3):
-              stripped = content.strip()
-              if (stripped.startswith("\"") and stripped.endswith("\"")) or (stripped.startswith(chr(39)) and stripped.endswith(chr(39))):
+              s = content.strip()
+              if (s.startswith("\"") and s.endswith("\"")) or (s.startswith(chr(39)) and s.endswith(chr(39))):
                   try:
-                      unwrapped = json.loads(stripped)
+                      unwrapped = json.loads(s)
                       if isinstance(unwrapped, str):
                           content = unwrapped
                       elif isinstance(unwrapped, dict):
                           content = json.dumps(unwrapped, indent=2)
                           break
                   except Exception:
-                      content = stripped[1:-1]
+                      content = s[1:-1]
               else:
                   break
 
-          content = content.lstrip("\ufeff \t\r\n").replace("\r\n", "\n")
+          content = content.strip().lstrip("\ufeff").replace("\r\n", "\n")
+
+          if yaml:
+              try:
+                  obj = yaml.safe_load(content)
+                  while isinstance(obj, str) and any(k in obj for k in ("apiVersion", "clusters", "contexts", "users")):
+                      obj = yaml.safe_load(obj.strip())
+                  if isinstance(obj, dict):
+                      content = yaml.dump(obj)
+              except Exception:
+                  pass
 
           kube_dir = os.path.expanduser("~/.kube")
           os.makedirs(kube_dir, exist_ok=True)

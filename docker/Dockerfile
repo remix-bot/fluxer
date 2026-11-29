@@ -33,6 +33,8 @@ COPY --from=builder --chown=10001:10001 /app ./
 RUN chmod +x docker/docker-entrypoint.sh && \
     mkdir -p /app/storage && chown -R 10001:10001 /app
 
+USER 10001:10001
+
 EXPOSE 80
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=3 \

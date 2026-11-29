@@ -5,6 +5,7 @@ services:
       dockerfile: docker/Dockerfile
     container_name: remix-bot
     restart: unless-stopped
+    user: "0:0"
     command: node shard.mjs
     depends_on:
       mysql:
