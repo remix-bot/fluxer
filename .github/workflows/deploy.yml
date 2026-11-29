@@ -50,7 +50,7 @@ jobs:
           KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG }}
         run: |
           python3 -c '
-          import os, sys, base64
+          import os, sys, base64, json
 
           raw = os.environ.get("KUBE_CONFIG_DATA", "").strip()
           if not raw:
@@ -69,6 +69,23 @@ jobs:
 
           if not content:
               content = raw
+
+          content = content.lstrip("\ufeff \t\r\n").replace("\r\n", "\n")
+
+          for _ in range(3):
+              stripped = content.strip()
+              if (stripped.startswith("\"") and stripped.endswith("\"")) or (stripped.startswith(chr(39)) and stripped.endswith(chr(39))):
+                  try:
+                      unwrapped = json.loads(stripped)
+                      if isinstance(unwrapped, str):
+                          content = unwrapped
+                      elif isinstance(unwrapped, dict):
+                          content = json.dumps(unwrapped, indent=2)
+                          break
+                  except Exception:
+                      content = stripped[1:-1]
+              else:
+                  break
 
           content = content.lstrip("\ufeff \t\r\n").replace("\r\n", "\n")
 
