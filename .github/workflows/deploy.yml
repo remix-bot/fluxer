@@ -49,27 +49,31 @@ jobs:
         env:
           KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG }}
         run: |
+          python3 -m pip install --quiet pyyaml
           python3 -c '
-          import os, sys, base64, json
-          try:
-              import yaml
-          except ImportError:
-              yaml = None
+          import os, sys, base64, json, yaml
 
           raw = os.environ.get("KUBE_CONFIG_DATA", "").strip()
           if not raw:
               print("::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions.", file=sys.stderr)
               sys.exit(1)
 
-          content = raw.lstrip("\ufeff").replace("\r\n", "\n")
+          clean_b64 = "".join(raw.split()).strip("\"'\''")
+          content = None
+          for pad in ("", "=", "==", "==="):
+              try:
+                  dec = base64.b64decode(clean_b64 + pad)
+                  dec_text = dec.decode("utf-8-sig", errors="strict")
+                  if any(k in dec_text for k in ("apiVersion", "clusters", "contexts", "users")):
+                      content = dec_text
+                      break
+              except Exception:
+                  pass
 
-          try:
-              dec = base64.b64decode(content)
-              dec_str = dec.decode("utf-8-sig", errors="strict")
-              if any(k in dec_str for k in ("apiVersion", "clusters", "contexts", "users")):
-                  content = dec_str
-          except Exception:
-              pass
+          if not content:
+              content = raw
+
+          content = content.lstrip("\ufeff").replace("\r\n", "\n")
 
           for _ in range(3):
               s = content.strip()
@@ -79,7 +83,7 @@ jobs:
                       if isinstance(unwrapped, str):
                           content = unwrapped
                       elif isinstance(unwrapped, dict):
-                          content = json.dumps(unwrapped, indent=2)
+                          content = yaml.dump(unwrapped)
                           break
                   except Exception:
                       content = s[1:-1]
@@ -88,15 +92,18 @@ jobs:
 
           content = content.strip().lstrip("\ufeff").replace("\r\n", "\n")
 
-          if yaml:
-              try:
-                  obj = yaml.safe_load(content)
-                  while isinstance(obj, str) and any(k in obj for k in ("apiVersion", "clusters", "contexts", "users")):
-                      obj = yaml.safe_load(obj.strip())
-                  if isinstance(obj, dict):
-                      content = yaml.dump(obj)
-              except Exception:
-                  pass
+          try:
+              obj = yaml.safe_load(content)
+              while isinstance(obj, str) and any(k in obj for k in ("apiVersion", "clusters", "contexts", "users")):
+                  obj = yaml.safe_load(obj.strip())
+              if isinstance(obj, dict):
+                  content = yaml.dump(obj)
+              else:
+                  print(f"::error::Kubeconfig must be a YAML object/map, got {type(obj).__name__}", file=sys.stderr)
+                  sys.exit(1)
+          except Exception as e:
+              print(f"::error::Failed to parse kubeconfig YAML: {e}", file=sys.stderr)
+              sys.exit(1)
 
           kube_dir = os.path.expanduser("~/.kube")
           os.makedirs(kube_dir, exist_ok=True)
