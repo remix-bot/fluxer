@@ -300,18 +300,22 @@ const PlaybackMixin = {
       }
     } catch (err) {
       const errMsg = err?.message ?? String(err);
-      logger.error("[Player] Play error:", errMsg);
 
       /* In-place recovery if playback failed due to a lost or dead voice connection */
       const isVoiceLost = isPlayerConnectionDead(this)
           || /track publication timed out|No voice connection|Voice connection timeout/i.test(errMsg);
 
       if (isVoiceLost && !this.leaving && !this._destroyed) {
-        logger.player(`[Player:${this._guildId}] Voice connection lost during playback — attempting in-place voice recovery`);
+        logger.player(`[Player:${this._guildId}] Voice connection lost during playback (${errMsg}) — attempting in-place voice recovery`);
         const cId = cleanId(this._channelId ?? this._home247Channel ?? "");
         if (cId) {
+          const oldConn = this._voiceConn ?? this.connection ?? null;
           this._voiceConn = null;
           this.connection = null;
+          if (oldConn) {
+            try { await oldConn.disconnect?.(); } catch (_) {}
+          }
+          await Utils.sleep(400);
           try {
             await this.join(cId);
             if (this._voiceConn) {
@@ -324,6 +328,8 @@ const PlaybackMixin = {
           }
         }
       }
+
+      logger.error("[Player] Play error:", errMsg);
 
       if (!this._skipping && !this.leaving && !this._paused && songData.type !== "radio") {
         const pfx = this._getPrefix?.(this._guildId) ?? "%";

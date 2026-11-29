@@ -110,9 +110,10 @@ export class FluxerAudioBridge extends EventEmitter {
       if (trackstreamGate && trackInfo.encoded && this._lavalink) {
         const result = await this._playViaTrackstream(conn, trackInfo, { seekMs, durationMs, generation });
         if (result !== null) return result;
-        // Trackstream could not serve this track (returned null for a LIVE play).
+        /* Trackstream could not serve this track (returned null for a LIVE play) */
         if (generation !== this._playGeneration) return "stopped";
-        durationMs = options.durationMs || 0; // reset in case trackstream consumed it
+        durationMs = options.durationMs || 0;
+        await this._awaitPendingUnpublishes(conn);
       }
 
       /* ── Route B: /v4/loadstream — opt-in legacy route (server-side seek,
@@ -142,6 +143,13 @@ export class FluxerAudioBridge extends EventEmitter {
           throw loadErr;
         }
 
+        if (generation !== this._playGeneration) {
+          loaded.stream.destroy();
+          return "stopped";
+        }
+
+        /* Ensure in-flight unpublishes settle before playing the loadstream */
+        await this._awaitPendingUnpublishes(conn);
         if (generation !== this._playGeneration) {
           loaded.stream.destroy();
           return "stopped";
@@ -350,7 +358,12 @@ export class FluxerAudioBridge extends EventEmitter {
       if (generation !== this._playGeneration) return "stopped";
       if (this._stopped || !this._playing) return "stopped";
       this._playing = false;
-      logger.error("[AudioBridge] Playback error: " + e.message);
+      const isVoiceTimeout = /track publication timed out|No voice connection|Voice connection timeout/i.test(e.message);
+      if (isVoiceTimeout) {
+        logger.player("[AudioBridge] Playback interrupted by voice connection timeout: " + e.message);
+      } else {
+        logger.error("[AudioBridge] Playback error: " + e.message);
+      }
       throw e;
     } finally {
       this._cleanup();
@@ -394,6 +407,8 @@ export class FluxerAudioBridge extends EventEmitter {
     } catch (e) {
       if (generation !== this._playGeneration) return "stopped";
       if (this._stopped || !this._playing) return "stopped";
+      try { conn.stop?.(); } catch (_) {}
+      this._unpublishStaleAudioTracks(conn);
       logger.player("[AudioBridge] Trackstream playback failed, falling back to loadstream: " + e.message);
       return null;
     }
@@ -569,6 +584,8 @@ export class FluxerAudioBridge extends EventEmitter {
     } catch (e) {
       if (stale()) return "stopped";
       if (this._stopped || !this._playing) return "stopped";
+      try { conn.stop?.(); } catch (_) {}
+      this._unpublishStaleAudioTracks(conn);
       logger.player("[AudioBridge] Trackstream playback failed, falling back to loadstream: " + e.message);
       return null;
     }
