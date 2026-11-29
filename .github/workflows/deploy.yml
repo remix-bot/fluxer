@@ -46,13 +46,24 @@ jobs:
           version: "latest"
 
       - name: Configure kubeconfig
+        env:
+          KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG }}
         run: |
-          if [ -z "${{ secrets.KUBE_CONFIG }}" ]; then
+          if [ -z "$KUBE_CONFIG_DATA" ]; then
             echo "::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions."
             exit 1
           fi
           mkdir -p "$HOME/.kube"
-          echo "${{ secrets.KUBE_CONFIG }}" | base64 --decode > "$HOME/.kube/config"
+          if echo "$KUBE_CONFIG_DATA" | grep -qi "apiVersion:"; then
+            printf '%s\n' "$KUBE_CONFIG_DATA" > "$HOME/.kube/config"
+          elif echo "$KUBE_CONFIG_DATA" | base64 --decode > "$HOME/.kube/config" 2>/dev/null; then
+            :
+          elif echo "$KUBE_CONFIG_DATA" | base64 -di > "$HOME/.kube/config" 2>/dev/null; then
+            :
+          else
+            printf '%s\n' "$KUBE_CONFIG_DATA" > "$HOME/.kube/config"
+          fi
+          chmod 600 "$HOME/.kube/config"
           CLUSTER_NAME=$(kubectl config view -o jsonpath='{.clusters[0].name}')
           kubectl config unset "clusters.${CLUSTER_NAME}.certificate-authority-data"
           kubectl config set-cluster "$CLUSTER_NAME" --insecure-skip-tls-verify=true
