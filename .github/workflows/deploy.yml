@@ -49,20 +49,34 @@ jobs:
         env:
           KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG }}
         run: |
-          if [ -z "$KUBE_CONFIG_DATA" ]; then
-            echo "::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          mkdir -p "$HOME/.kube"
-          if echo "$KUBE_CONFIG_DATA" | grep -qi "apiVersion:"; then
-            printf '%s\n' "$KUBE_CONFIG_DATA" > "$HOME/.kube/config"
-          elif echo "$KUBE_CONFIG_DATA" | base64 --decode > "$HOME/.kube/config" 2>/dev/null; then
-            :
-          elif echo "$KUBE_CONFIG_DATA" | base64 -di > "$HOME/.kube/config" 2>/dev/null; then
-            :
-          else
-            printf '%s\n' "$KUBE_CONFIG_DATA" > "$HOME/.kube/config"
-          fi
+          python3 -c '
+          import os, sys, base64
+
+          raw = os.environ.get("KUBE_CONFIG_DATA", "").strip()
+          if not raw:
+              print("::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions.", file=sys.stderr)
+              sys.exit(1)
+
+          content = None
+
+          try:
+              decoded = base64.b64decode(raw)
+              decoded_text = decoded.decode("utf-8-sig", errors="strict")
+              if any(k in decoded_text for k in ("apiVersion", "clusters", "contexts", "users")):
+                  content = decoded_text
+          except Exception:
+              pass
+
+          if not content:
+              content = raw
+
+          content = content.lstrip("\ufeff \t\r\n").replace("\r\n", "\n")
+
+          kube_dir = os.path.expanduser("~/.kube")
+          os.makedirs(kube_dir, exist_ok=True)
+          with open(os.path.join(kube_dir, "config"), "w", encoding="utf-8") as f:
+              f.write(content.strip() + "\n")
+          '
           chmod 600 "$HOME/.kube/config"
           CLUSTER_NAME=$(kubectl config view -o jsonpath='{.clusters[0].name}')
           kubectl config unset "clusters.${CLUSTER_NAME}.certificate-authority-data"
