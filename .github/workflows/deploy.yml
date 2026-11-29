@@ -58,6 +58,10 @@ jobs:
               print("::error::KUBE_CONFIG secret is not set. Add it under Settings > Secrets and variables > Actions.", file=sys.stderr)
               sys.exit(1)
 
+          # Safe diagnostic preview
+          head_preview = "".join(c if (c.isalnum() or c in ":-_/.=\n") else " " for c in raw[:80])
+          print(f"::notice::KUBE_CONFIG info: length={len(raw)} chars, preview:\n{head_preview}\n---", file=sys.stderr)
+
           clean_b64 = "".join(raw.split()).strip("\"'\''")
           content = None
           for pad in ("", "=", "==", "==="):
@@ -99,7 +103,7 @@ jobs:
               if isinstance(obj, dict):
                   content = yaml.dump(obj)
               else:
-                  print(f"::error::Kubeconfig must be a YAML object/map, got {type(obj).__name__}", file=sys.stderr)
+                  print(f"::error::Kubeconfig must be a YAML object/map, got {type(obj).__name__}. Length={len(content)}, Preview={content[:100]!r}", file=sys.stderr)
                   sys.exit(1)
           except Exception as e:
               print(f"::error::Failed to parse kubeconfig YAML: {e}", file=sys.stderr)
