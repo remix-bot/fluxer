@@ -245,39 +245,21 @@ export async function disable247(ctx, set, guildId, channelId) {
 }
 /**
  * Enable 24/7 mode for a specific channel.
- * Enforces MAX_247_CHANNELS (1) by disabling any existing 24/7 channel first,
+ * Enforces MAX_247_CHANNELS (10) by checking limits,
  * then saves the new channel and spawns a player if none exists.
  * @param {object} ctx - The bot (Remix) context.
  * @param {ServerSettings} set - The guild settings instance.
  * @param {string} guildId - The guild ID.
  * @param {string} channelId - The channel ID to enable.
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} True if enabled, false if limit reached.
  */
 async function enable247(ctx, set, guildId, channelId) {
   const id = cleanId(channelId);
   const channels = get247Channels(set);
-  if (channels.has(id)) return;
+  if (channels.has(id)) return true;
 
   if (channels.size >= MAX_247_CHANNELS) {
-    for (const oldId of channels) {
-      if (oldId !== id) {
-        ctx.cancel247Rejoin?.(oldId);
-        ctx.markIntentionalLeave?.(oldId);
-        const oldPlayer = ctx.players.playerMap.get(oldId)
-            ?? [...ctx.players.playerMap.values()].find(p =>
-              cleanId(p?._channelId ?? "") === oldId &&
-              cleanId(p?._guildId ?? "") === cleanId(guildId)
-            );
-        if (oldPlayer) {
-          const activeId = cleanId(oldPlayer._channelId ?? oldId);
-          ctx.players.playerMap.delete(activeId);
-          if (activeId !== oldId) ctx.players.playerMap.delete(oldId);
-          await oldPlayer.leave().catch(() => {});
-          oldPlayer.destroy();
-        }
-        channels.delete(oldId);
-      }
-    }
+    return false;
   }
 
   channels.add(id);
@@ -289,6 +271,7 @@ async function enable247(ctx, set, guildId, channelId) {
   if (!playerExists) {
     try { await ctx._spawnPlayer(guildId, id); } catch (_) {}
   }
+  return true;
 }
 /**
  * Handle the !247 toggle command. If the user is in a 24/7 channel, disable it;
@@ -323,7 +306,17 @@ export async function handle247Toggle(ctx, message, set, guildId) {
     return message.reply(panel);
   }
 
-  await enable247(ctx, set, guildId, userChannelId);
+  const enabled = await enable247(ctx, set, guildId, userChannelId);
+  if (!enabled) {
+    const prefix = ctx.handler?.getPrefix?.(guildId) ?? "%";
+    const panel = build247Panel(set, ctx, guildId, null);
+    panel.embeds[0].setDescription(
+      t("responses.settings.max247Channels", { max: MAX_247_CHANNELS, prefix }) + "\n\n" +
+      panel.embeds[0].description
+    );
+    return message.reply(panel);
+  }
+
   const panel = build247Panel(set, ctx, guildId, id);
   panel.embeds[0].setDescription(
     panelKey("confirmEnabled", { channel: "<#" + id + ">" }) + "\n\n" +

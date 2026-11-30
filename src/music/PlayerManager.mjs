@@ -255,9 +255,14 @@ export class PlayerManager {
 
       if (!userChannelId) {
         if (!verifyUser) {
-          const first = serverPlayers[0];
-          first[1].textChannel = message.channel?.channel ?? message.channel;
-          return first[1];
+          const textChannelId = cleanId(message?.channel?.id ?? message?.channel?.channel?.id ?? "");
+          const matchingText = serverPlayers.find(([, p]) => {
+            const pTextId = cleanId(p?.textChannel?.id ?? p?.textChannel?.channel?.id ?? "");
+            return pTextId && pTextId === textChannelId;
+          });
+          const target = matchingText ?? serverPlayers[0];
+          target[1].textChannel = message.channel?.channel ?? message.channel;
+          return target[1];
         }
         message.reply(this._t(message, "responses._common.noVoiceStrict"));
         return null;
@@ -280,22 +285,13 @@ export class PlayerManager {
       }
 
       if (shouldJoin) {
-        const busyPlayers = serverPlayers.filter(([, player]) => this._isPlayerBusy(player));
-        if (busyPlayers.length > 0) {
-          const playingPlayers = busyPlayers.filter(([, player]) => this._isPlayerActivelyPlaying(player));
-          const relevantPlayers = playingPlayers.length > 0 ? playingPlayers : busyPlayers;
-          const busyChannelList = relevantPlayers
+        if (serverPlayers.length >= 10) {
+          const busyChannelList = serverPlayers
               .map(([chId, player]) => `<#${getPlayerChannelId(player, chId)}>`)
-              .join(" or ");
+              .join(", ");
           const prefix = this.commands.getPrefix(guildId);
-          const key = playingPlayers.length > 0
-              ? "responses._common.busyPlayingInOtherVoiceChannel"
-              : "responses._common.busyStayingInOtherVoiceChannel";
           message.reply(
-              this._t(message, key, {
-                channels: busyChannelList,
-                prefix,
-              })
+            `⚠️ **Maximum concurrent voice channels reached (10/10)**\nThe bot is already active in ${busyChannelList}.\nUse \`${prefix}leave\` to disconnect a channel before joining another.`
           );
           return null;
         }

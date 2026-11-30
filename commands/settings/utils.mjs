@@ -39,7 +39,7 @@ export const VOLUME_MAX = 200;
 /** @private @type {number} Maximum prefix length in characters. */
 export const PREFIX_MAX = 5;
 /** @private @type {number} Maximum number of 24/7 channels per guild. */
-export const MAX_247_CHANNELS = 1;
+export const MAX_247_CHANNELS = 10;
 /** @private @type {number} Minimum allowed vote-skip threshold (people in channel). */
 export const VOTE_SKIP_THRESHOLD_MIN = 2;
 /** @private @type {number} Maximum allowed vote-skip threshold (people in channel). */

@@ -573,7 +573,7 @@ class Remix {
 
   /**
    * Settings-ready handler: initialise the logger and normalise stay_247
-   * values (single channel per guild, cleaned IDs).
+   * values (up to 10 channels per guild, cleaned IDs).
    * @private
    */
   _onSettingsReady() {
@@ -587,10 +587,10 @@ class Remix {
           .map(id => cleanId(id))
           .filter(id => id.length >= 15 && id.length <= 22);
 
-      if (cleaned.length > 1) {
-        serverSettings.set("stay_247", cleaned.slice(0, 1));
+      if (cleaned.length > 10) {
+        serverSettings.set("stay_247", cleaned.slice(0, 10));
         logger.settings(
-          `[settings] Trimmed stay_247 for guild ${guildId}: had ${cleaned.length} channels, kept first 1.`
+          `[settings] Trimmed stay_247 for guild ${guildId}: had ${cleaned.length} channels, kept first 10.`
         );
         continue;
       }

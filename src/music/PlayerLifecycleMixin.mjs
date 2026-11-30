@@ -244,12 +244,17 @@ const PlayerLifecycleMixin = {
   /** Leave a voice channel, destroy the player, and send a confirmation. @async @this {import('./PlayerManager.mjs').PlayerManager} @param {object} msg @param {string} [cid] @returns {Promise<void>} */
   async leave(msg, cid) {
     if (!cid) {
-      const guildId = getMessageGuildId(msg);
-      if (guildId) {
-        const guildPlayers = this.getGuildPlayers(cleanId(guildId));
-        if (guildPlayers.length > 0) {
-          const [, firstPlayer] = guildPlayers[0];
-          cid = getPlayerChannelId(firstPlayer, guildPlayers[0][0]) || guildPlayers[0][0];
+      const { channelId: userChannelId } = await this.checkVoiceChannels(msg);
+      if (userChannelId) {
+        cid = cleanId(userChannelId);
+      } else {
+        const guildId = getMessageGuildId(msg);
+        if (guildId) {
+          const guildPlayers = this.getGuildPlayers(cleanId(guildId));
+          if (guildPlayers.length > 0) {
+            const [, firstPlayer] = guildPlayers[0];
+            cid = getPlayerChannelId(firstPlayer, guildPlayers[0][0]) || guildPlayers[0][0];
+          }
         }
       }
     }
@@ -318,42 +323,21 @@ const PlayerLifecycleMixin = {
     const cleanChannelId = cleanId(cid);
     const targetGuildId = cleanId(channel.guildId ?? getMessageGuildId(message));
 
-    // --- Single-voice-channel-per-server enforcement ---
-    // The bot may only occupy one voice channel per guild at a time. If it's
-    // already active in a *different* channel in this guild, either refuse
-    // (busy: actively playing, or parked in 24/7) or silently relocate
-    // (idle: no queue, not 24/7) before joining the newly requested channel.
+    /* --- Multi-voice-channel-per-server enforcement (up to 10 channels) --- */
+    /* Allows the bot to join up to 10 voice channels simultaneously in the same guild. */
     if (targetGuildId) {
       const otherGuildPlayers = this.getGuildPlayers(targetGuildId)
         .filter(([chId]) => chId !== cleanChannelId);
 
-      if (otherGuildPlayers.length > 0) {
-        const busyPlayers = otherGuildPlayers.filter(([, p]) => this._isPlayerBusy(p));
-
-        if (busyPlayers.length > 0) {
-          const playingPlayers = busyPlayers.filter(([, p]) => this._isPlayerActivelyPlaying(p));
-          const relevantPlayers = playingPlayers.length > 0 ? playingPlayers : busyPlayers;
-          const busyChannelList = relevantPlayers
-              .map(([chId, p]) => `<#${getPlayerChannelId(p, chId)}>`)
-              .join(" or ");
-          const prefix = this.commands.getPrefix(targetGuildId);
-          const key = playingPlayers.length > 0
-              ? "responses._common.busyPlayingInOtherVoiceChannel"
-              : "responses._common.busyStayingInOtherVoiceChannel";
-          message.reply(this._t(message, key, { channels: busyChannelList, prefix }));
-          return null;
-        }
-
-        for (const [oldChannelId, oldPlayer] of otherGuildPlayers) {
-          this.playerMap.delete(oldChannelId);
-          this._unindexPlayer(targetGuildId, oldChannelId);
-          const pendingScrobble = this._pendingScrobbleTimers.get(oldChannelId);
-          if (pendingScrobble) { clearTimeout(pendingScrobble.timer); this._pendingScrobbleTimers.delete(oldChannelId); }
-          try { await oldPlayer.leave(); } catch (e) {
-            logger.warn("[PlayerManager] Error leaving idle channel during relocation:", e?.message);
-          }
-          try { oldPlayer.destroy(); } catch (_) {}
-        }
+      if (otherGuildPlayers.length >= 10) {
+        const busyChannelList = otherGuildPlayers
+            .map(([chId, p]) => `<#${getPlayerChannelId(p, chId)}>`)
+            .join(", ");
+        const prefix = this.commands.getPrefix(targetGuildId);
+        message.reply(
+          `⚠️ **Maximum concurrent voice channels reached (10/10)**\nThe bot is already active in ${busyChannelList}.\nUse \`${prefix}leave\` to disconnect a channel before joining another.`
+        );
+        return null;
       }
     }
 
