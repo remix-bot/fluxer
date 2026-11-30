@@ -378,6 +378,7 @@
       "autoLeaveInactive": "因閒置過久已退出頻道 <#{{channel}}>。",
       "autoLeaveInactive247": "因閒置過久已退出頻道 <#{{channel}}>。\n如果你希望我一直留在語音頻道中，請使用 `{{prefix}}247 on` 或 `{{prefix}}247 auto`\n使用 `{{prefix}}247` 查看並管理所有儲存的頻道。",
       "joinFailedPerms": "❌ 我沒有權限加入 <#{{channel}}>。請檢查我是否擁有**連線**權限。",
+      "joinFailedFull": "⚠️ 無法加入 <#{{channel}}>，因為語音頻道已滿！請增加頻道人數上限或為機器人騰出位置。",
       "voiceChannelUnknown": "未知語音頻道",
       "sessionStartedTitle": "語音工作階段已連線",
       "joinedChannel": "已連線至 {{channel}}",

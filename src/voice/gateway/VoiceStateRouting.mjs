@@ -67,6 +67,17 @@ const VoiceStateRouting = {
       oldChannelId = cleanId(player._channelId ?? player._home247Channel ?? "") || null;
     }
 
+    /* Guard multi-voice: if the bot is still active in oldChannel or connecting to newChannel, this is not a relocation */
+    if (isBotUser && oldChannelId && newChannelId && oldChannelId !== newChannelId) {
+      const oldPlayer = remix.players?.playerMap?.get?.(oldChannelId);
+      const isMultiVoice = (oldPlayer && !isPlayerConnectionDead(oldPlayer)) ||
+          remix.players?._pendingJoins?.has?.(newChannelId) ||
+          remix.players?.playerMap?.has?.(newChannelId);
+      if (isMultiVoice) {
+        oldChannelId = null;
+      }
+    }
+
     this._updatePreviousStates(userId, vsuGuildId, oldChannelId, newChannelId, isBot, prevEntry, prev);
     this._updateVoiceStateCache(userId, vsuGuildId, oldChannelId, newChannelId, isBot, prev);
 
@@ -378,8 +389,24 @@ const VoiceStateRouting = {
           } catch (_) { return false; }
         })();
         const newChannelPendingSpawn = remix.players?._pendingJoins?.has?.(cleanNew) || false;
+        const newPlayerActive = remix.players?.playerMap?.has?.(cleanNew) || false;
 
         const existingPlayer = remix.players.playerMap.get(cleanOld);
+
+        if (newChannelSaved || newChannelPendingSpawn || newPlayerActive) {
+          logger.voice247(
+              `[247] Keeping both channels ${cleanOld} and ${cleanNew} ` +
+              `(saved=${newChannelSaved} pending=${newChannelPendingSpawn} active=${newPlayerActive})`
+          );
+          return;
+        }
+
+        if (existingPlayer && !isPlayerConnectionDead(existingPlayer)) {
+          logger.voice247(
+              `[247] Bot is still active in channel ${cleanOld} — keeping both ${cleanOld} and ${cleanNew}.`
+          );
+          return;
+        }
 
         if (oldIs247 && existingPlayer) {
           logger.voice247(

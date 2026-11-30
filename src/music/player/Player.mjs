@@ -553,10 +553,26 @@ class Player extends EventEmitter {
       }
 
       let voiceConn;
+      let gatewayErrHandler = null;
       try {
-        voiceConn = await vm.join(channel);
+        const joinPromise = vm.join(channel);
+        const errPromise = new Promise((_, reject) => {
+          gatewayErrHandler = (d) => {
+            if (d?.code === "VOICE_CHANNEL_FULL" || /voice channel is full/i.test(d?.message ?? "")) {
+              const err = new Error("Voice channel is full (VOICE_CHANNEL_FULL)");
+              err.code = "VOICE_CHANNEL_FULL";
+              reject(err);
+            }
+          };
+          this.client?.on?.("gatewayError", gatewayErrHandler);
+        });
+        voiceConn = await Promise.race([joinPromise, errPromise]);
       } catch (e) {
         throw new Error(`vm.join() failed for channel ${channelId}: ${e.message}`);
+      } finally {
+        if (gatewayErrHandler && typeof this.client?.off === "function") {
+          try { this.client.off("gatewayError", gatewayErrHandler); } catch (_) {}
+        }
       }
 
       if (!voiceConn) {

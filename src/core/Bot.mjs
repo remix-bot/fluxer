@@ -10,7 +10,10 @@ import * as fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import childProcess from "node:child_process";
+import { EventEmitter } from "node:events";
 import { Client, Events } from "@fluxerjs/core";
+
+EventEmitter.defaultMaxListeners = 100;
 import { getVoiceManager } from "@fluxerjs/voice";
 import { initLogger, logger, _wsErrorCooldown } from "./Logger.mjs";
 import { Locale } from "./Locale.mjs";
@@ -498,12 +501,11 @@ class Remix {
 
     const __dirname = import.meta.dirname;
     try {
-      this.comHash     = childProcess.execSync("git rev-parse --short HEAD", { cwd: __dirname, timeout: 3000 }).toString().trim();
-      this.comHashLong = childProcess.execSync("git rev-parse HEAD",         { cwd: __dirname, timeout: 3000 }).toString().trim();
-    } catch (e) {
-      logger.warn("[Git] comhash error:", e?.message);
-      this.comHash     = "Newest";
-      this.comHashLong = null;
+      this.comHash     = childProcess.execSync("git rev-parse --short HEAD", { cwd: __dirname, timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+      this.comHashLong = childProcess.execSync("git rev-parse HEAD",         { cwd: __dirname, timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    } catch (_) {
+      this.comHash     = process.env.GIT_COMMIT_SHA?.slice(0, 7) ?? "Newest";
+      this.comHashLong = process.env.GIT_COMMIT_SHA ?? null;
     }
 
     this.comLink = "https://github.com/remix-bot/fluxer/commit/" + (this.comHashLong ?? "");
@@ -704,10 +706,15 @@ class Remix {
       let attachedNew = false;
 
       const logWsError = (label, err) => {
+        const errMsg = err?.message ?? String(err ?? "");
+        if (errMsg.includes("VOICE_CHANNEL_FULL") || /voice channel is full/i.test(errMsg)) {
+          logger.warn("[Gateway] ⚠️ Cannot join voice channel: Channel is full (VOICE_CHANNEL_FULL). The user limit on the channel has been reached.");
+          return;
+        }
         const now = Date.now();
         if (now - _wsErrorCooldown.lastLogged < _wsErrorCooldown.COOLDOWN_MS) return;
         _wsErrorCooldown.lastLogged = now;
-        logger.player(`[WS] ${label} transport error (auto-recovering): ${err?.message ?? err}`);
+        logger.player(`[WS] ${label} transport error (auto-recovering): ${errMsg}`);
       };
 
       const attachToSocket = (wsObj, label) => {

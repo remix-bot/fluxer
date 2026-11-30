@@ -378,6 +378,7 @@
       "autoLeaveInactive": "因长时间空闲已退出频道 <#{{channel}}>。",
       "autoLeaveInactive247": "因长时间空闲已退出频道 <#{{channel}}>。\n如果你希望我一直留在语音频道中，请使用 `{{prefix}}247 on` 或 `{{prefix}}247 auto`\n使用 `{{prefix}}247` 查看并管理所有保存的频道。",
       "joinFailedPerms": "❌ 我没有权限加入 <#{{channel}}>。请检查我是否拥有**连接**权限。",
+      "joinFailedFull": "⚠️ 无法加入 <#{{channel}}>，因为语音频道已满！请增加频道人数上限或为机器人腾出位置。",
       "voiceChannelUnknown": "未知语音频道",
       "sessionStartedTitle": "语音会话已连接",
       "joinedChannel": "已连接至 {{channel}}",

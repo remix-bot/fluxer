@@ -159,9 +159,16 @@ class GatewayHandler {
               return;
             }
 
-            /* Opcode 12 (GatewayError): command/voice request error (e.g. VOICE_MEMBER_TIMED_OUT), not a disconnect */
+            /* Opcode 12 (GatewayError): command/voice request error (e.g. VOICE_CHANNEL_FULL, VOICE_MEMBER_TIMED_OUT), not a disconnect */
             if (payload?.op === GatewayOpcodes.GatewayError || payload?.op === 12) {
-              logger.warn("[Gateway] GatewayError (12) received from Fluxer:", payload.d);
+              const errData = payload.d;
+              if (errData?.code === "VOICE_CHANNEL_FULL" || /voice channel is full/i.test(errData?.message ?? "")) {
+                logger.warn("[Gateway] ⚠️ Cannot join voice channel: Channel is full (VOICE_CHANNEL_FULL). The target voice channel has reached its user limit.");
+              } else {
+                logger.warn("[Gateway] GatewayError (12) received from Fluxer:", errData);
+              }
+              try { client?.emit?.("gatewayError", errData); } catch (_) {}
+              try { remix?.emit?.("gatewayError", errData); } catch (_) {}
               return;
             }
 

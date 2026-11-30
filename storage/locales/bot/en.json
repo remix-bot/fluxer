@@ -378,6 +378,7 @@
       "autoLeaveInactive": "Left channel <#{{channel}}> because of inactivity.",
       "autoLeaveInactive247": "Left channel <#{{channel}}> because of inactivity.\nIf you want me to stay in voice, use `{{prefix}}247 on` or `{{prefix}}247 auto`\nUse `{{prefix}}247` to view and manage all saved channels.",
       "joinFailedPerms": "❌ I don't have permission to join <#{{channel}}>. Please check that I have the **Connect** permission.",
+      "joinFailedFull": "⚠️ Cannot join <#{{channel}}> because the voice channel is full! Please increase the channel user limit or make room for the bot.",
       "voiceChannelUnknown": "unknown voice channel",
       "sessionStartedTitle": "Voice Session Connected",
       "joinedChannel": "Connected to {{channel}}",

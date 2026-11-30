@@ -44,6 +44,10 @@ function botHasVoicePermissions(client, channelId) {
 /** @private Classify a join error into a known error code for user-facing messages. @param {Error} err @param {object} [client=null] @param {string} [channelId=null] @returns {string|null} Error code ('PERMISSION'|'NOT_FOUND'|'TIMEOUT'|'SESSION_RACE') or null. */
 function sanitizeJoinError(err, client = null, channelId = null) {
   const msg = String(err?.message ?? err ?? "");
+  const code = String(err?.code ?? "");
+  if (code === "VOICE_CHANNEL_FULL" || msg.includes("VOICE_CHANNEL_FULL") || /voice channel is full/i.test(msg) || /channel is full/i.test(msg)) {
+    return "CHANNEL_FULL";
+  }
   if (msg.includes("401") || msg.includes("Unauthorized")) {
     if (client && channelId && !botHasVoicePermissions(client, channelId)) {
       return "PERMISSION";
@@ -659,6 +663,9 @@ const PlayerLifecycleMixin = {
           logger.warn(`[PlayerManager] Retry also failed for channel ${cleanChannelId}: ${retryErr.message}`);
           errorMsg = this._t(message, "responses._common.joinFailedGeneric");
         }
+      } else if (errCode === "CHANNEL_FULL") {
+        errorMsg = this._t(message, "responses.join.joinFailedFull", { channel: cleanChannelId })
+          ?? `⚠️ Cannot join <#${cleanChannelId}> because the voice channel is full! Please increase the channel user limit or make room for the bot.`;
       } else if (errCode === "PERMISSION") {
         errorMsg = this._t(message, "responses.join.joinFailedPerms", { channel: cleanChannelId });
       } else if (errCode === "NOT_FOUND") {

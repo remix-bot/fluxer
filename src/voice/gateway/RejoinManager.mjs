@@ -51,6 +51,12 @@ const RejoinManager = {
         return player;
       } catch (err) {
         const errMsg = err?.message ?? String(err);
+        const isChannelFull = errMsg.includes("VOICE_CHANNEL_FULL") || /voice channel is full/i.test(errMsg);
+        if (isChannelFull) {
+          logger.warn(`[${context}] ⚠️ Channel ${channelId} in guild ${guildId} is full (VOICE_CHANNEL_FULL) — cannot join. Keeping 24/7 setting intact to retry when a slot opens.`);
+          return null;
+        }
+
         const isPermissionError = errMsg.includes("permission")
             || errMsg.includes("Permission")
             || errMsg.includes("Bot lacks")

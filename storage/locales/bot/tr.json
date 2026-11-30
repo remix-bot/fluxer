@@ -375,6 +375,7 @@
       "autoLeaveInactive": "Hareketsizlik nedeniyle <#{{channel}}> kanalından ayrılındı.",
       "autoLeaveInactive247": "Hareketsizlik nedeniyle <#{{channel}}> kanalından ayrılındı.\nSesli kalmamı istiyorsanız `{{prefix}}247 on` veya `{{prefix}}247 auto` kullanın\nKayıtlı tüm kanalları görüntülemek ve yönetmek için `{{prefix}}247` kullanın.",
       "joinFailedPerms": "❌ <#{{channel}}> kanalına katılma iznim yok. Lütfen **Bağlan** iznim olduğundan emin olun.",
+      "joinFailedFull": "⚠️ Ses kanalı dolu olduğu için <#{{channel}}> kanalına katılınamıyor! Lütfen kullanıcı sınırını artırın veya bot için yer açın.",
       "voiceChannelUnknown": "bilinmeyen ses kanalı",
       "sessionStartedTitle": "Ses Oturumu Bağlandı",
       "joinedChannel": "{{channel}} kanalına bağlandı",

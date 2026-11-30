@@ -375,6 +375,7 @@
       "autoLeaveInactive": "Kanal <#{{channel}}> wegen Inaktivität verlassen.",
       "autoLeaveInactive247": "Kanal <#{{channel}}> wegen Inaktivität verlassen.\nWenn ich im Sprachkanal bleiben soll, nutze `{{prefix}}247 on` oder `{{prefix}}247 auto`\n💡 Nutze `{{prefix}}247` um alle gespeicherten Kanäle zu sehen und zu verwalten.",
       "joinFailedPerms": "❌ Ich habe keine Berechtigung, <#{{channel}}> beizutreten. Bitte prüfe, ob ich die **Verbinden**-Berechtigung habe.",
+      "joinFailedFull": "⚠️ Kann <#{{channel}}> nicht beitreten, da der Sprachkanal voll ist! Bitte erhöhe das Benutzerlimit oder mache Platz für den Bot.",
       "voiceChannelUnknown": "unbekannter Sprachkanal",
       "sessionStartedTitle": "Sprach-Sitzung Verbunden",
       "joinedChannel": "Verbunden mit {{channel}}",
