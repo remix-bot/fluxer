@@ -245,11 +245,12 @@ const PlaybackMixin = {
     this._skipVotes.clear();
     this.emit("startplay", songData);
 
+    let seekSec = 0;
     try {
       const playUri = songData.url;
       const resumeMs = this._resumeSeekMs > 0 ? this._resumeSeekMs : 0;
       this._resumeSeekMs = 0;
-      const seekSec = resumeMs > 0
+      seekSec = resumeMs > 0
           ? resumeMs / 1000
           : (trackOptMatch?.startMs > 0 ? trackOptMatch.startMs / 1000 : 0);
       if (resumeMs > 0) this.startedPlaying = Date.now() - resumeMs;

@@ -708,7 +708,7 @@ class Remix {
       const logWsError = (label, err) => {
         const errMsg = err?.message ?? String(err ?? "");
         if (errMsg.includes("VOICE_CHANNEL_FULL") || /voice channel is full/i.test(errMsg)) {
-          logger.warn("[Gateway] ⚠️ Cannot join voice channel: Channel is full (VOICE_CHANNEL_FULL). The user limit on the channel has been reached.");
+          /* Logged and emitted cleanly by GatewayHandler opcode 12 listener */
           return;
         }
         const now = Date.now();

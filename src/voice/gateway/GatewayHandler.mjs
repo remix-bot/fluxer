@@ -669,8 +669,12 @@ class GatewayHandler {
   async _rejoin247ChannelsInner() {
     const { remix } = this;
     const channelsToRejoin = [];
+    const seenChannels = new Set();
 
     for (const [guildId, serverSettings] of remix.settingsMgr.guilds) {
+      const cleanG = cleanId(guildId);
+      if (!cleanG || cleanG.length < 15 || cleanG.length > 22) continue;
+
       const raw = serverSettings.get("stay_247");
       if (!raw || raw === "none") continue;
 
@@ -680,9 +684,11 @@ class GatewayHandler {
           .filter(id => id.length >= 15 && id.length <= 22);
 
       for (const channelId of channels) {
+        if (seenChannels.has(channelId)) continue;
         const mode = get247ChannelMode(serverSettings, channelId);
         if (mode === "on") {
-          channelsToRejoin.push({ guildId, channelId, mode });
+          seenChannels.add(channelId);
+          channelsToRejoin.push({ guildId: cleanG, channelId, mode });
         }
       }
     }
