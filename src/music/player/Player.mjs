@@ -134,6 +134,12 @@ class Player extends EventEmitter {
   _isJoining           = false;
   /** @private @type {boolean} */
   _destroyed           = false;
+  /** @private @type {Timeout|null} */
+  _voiceReconnectTimer = null;
+  /** @private @type {Timeout|null} */
+  _inactivityCheckTimer = null;
+  /** @private @type {object|null} */
+  _vcListeners         = null;
 
   /**
    * @param {string} token - Bot authentication token (used internally).
@@ -604,15 +610,18 @@ class Player extends EventEmitter {
 
       this._assertSelfDeaf(vm, channelId);
 
+      this._detachVoiceConnListeners();
+
       if (typeof voiceConn.on === "function") {
-        voiceConn.on("requestVoiceStateSync", () => {
+        const onSync = () => {
           if (this.leaving || this._destroyed) return;
           this._assertSelfDeaf(vm, channelId);
-        });
+        };
 
-        voiceConn.on("serverLeave", () => {
+        const onServerLeave = () => {
           if (this.leaving || this._destroyed) return;
           logger.player(`[Player] serverLeave received — Fluxer/LiveKit terminated session`);
+          this._detachVoiceConnListeners();
           this._voiceConn = null;
           this.connection = null;
           this._paused = true;
@@ -629,11 +638,12 @@ class Player extends EventEmitter {
             logger.player("[Player] Unexpected serverLeave");
             this.emit("autoleave");
           }
-        });
+        };
 
-        voiceConn.on("disconnect", () => {
+        const onDisconnect = () => {
           if (this.leaving || this._destroyed) return;
           logger.player(`[Player] Voice connection disconnected`);
+          this._detachVoiceConnListeners();
           this._voiceConn = null;
           this.connection = null;
           const cId = cleanId(this._channelId ?? this._home247Channel ?? "");
@@ -644,12 +654,20 @@ class Player extends EventEmitter {
           }
           if (cId && (this.queue?.getCurrent() || !(this.queue?.isEmpty?.() ?? true))) {
             logger.player(`[Player] Voice disconnected with active session — scheduling reconnect to channel ${cId} in 2.5s`);
-            setTimeout(() => {
+            if (this._voiceReconnectTimer) { clearTimeout(this._voiceReconnectTimer); }
+            this._voiceReconnectTimer = setTimeout(() => {
+              this._voiceReconnectTimer = null;
               if (this.leaving || this._destroyed || this._voiceConn) return;
               this.join(cId).catch(err => logger.player(`[Player] Voice reconnect after disconnect failed: ${err?.message}`));
-            }, 2_500).unref?.();
+            }, 2_500);
+            this._voiceReconnectTimer?.unref?.();
           }
-        });
+        };
+
+        voiceConn.on("requestVoiceStateSync", onSync);
+        voiceConn.on("serverLeave", onServerLeave);
+        voiceConn.on("disconnect", onDisconnect);
+        this._vcListeners = { conn: voiceConn, onSync, onServerLeave, onDisconnect };
       }
 
       this._restoreVolume();
@@ -660,7 +678,9 @@ class Player extends EventEmitter {
         this.playNext().catch(e => logger.error("[Player] playNext error:", e.message));
       } else if (this.queue.isEmpty()) {
         this._pendingInactivityCheck = true;
-        setTimeout(() => {
+        if (this._inactivityCheckTimer) { clearTimeout(this._inactivityCheckTimer); }
+        this._inactivityCheckTimer = setTimeout(() => {
+          this._inactivityCheckTimer = null;
           if (!this._pendingInactivityCheck) return;
           this._pendingInactivityCheck = false;
           if (this.queue.isEmpty() && !this.queue.getCurrent()) {
@@ -685,11 +705,39 @@ class Player extends EventEmitter {
   }
 
   /**
+   * @private Detach voiceConn listeners and cancel any pending voice reconnect or inactivity check timers.
+   */
+  _detachVoiceConnListeners() {
+    if (this._voiceReconnectTimer) {
+      clearTimeout(this._voiceReconnectTimer);
+      this._voiceReconnectTimer = null;
+    }
+    if (this._inactivityCheckTimer) {
+      clearTimeout(this._inactivityCheckTimer);
+      this._inactivityCheckTimer = null;
+    }
+    this._pendingInactivityCheck = false;
+    if (this._vcListeners?.conn) {
+      const { conn, onSync, onServerLeave, onDisconnect } = this._vcListeners;
+      const off = typeof conn.off === "function" ? conn.off.bind(conn)
+        : typeof conn.removeListener === "function" ? conn.removeListener.bind(conn)
+        : null;
+      if (off) {
+        try { off("requestVoiceStateSync", onSync); } catch (_) {}
+        try { off("serverLeave", onServerLeave); } catch (_) {}
+        try { off("disconnect", onDisconnect); } catch (_) {}
+      }
+      this._vcListeners = null;
+    }
+  }
+
+  /**
    * @async Leave the current voice channel. Stops playback, resets state, and
    * cleans up the voice connection.
    * @returns {Promise<boolean>} True if leave was successful, false otherwise.
    */
   async leave() {
+    this._detachVoiceConnListeners();
     if (!this._voiceConn && !this.connection) return false;
     try {
       this.leaving = true;
@@ -750,6 +798,8 @@ class Player extends EventEmitter {
   destroy() {
     if (this._destroyed) return;
     this._destroyed = true;
+    this.leaving = true;
+    this._detachVoiceConnListeners();
 
     this._scheduleStateSave = null;
     if (this._snapSaveTimer) { clearTimeout(this._snapSaveTimer); this._snapSaveTimer = null; }

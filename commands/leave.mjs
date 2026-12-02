@@ -5,6 +5,7 @@
 
 import { CommandBuilder } from "../src/commands/index.mjs";
 import { EmbedBuilder } from "@fluxerjs/core";
+import { getVoiceManager } from "@fluxerjs/voice";
 import { logger } from "../src/core/Logger.mjs";
 import { cleanId } from "../src/ui/index.mjs";
 
@@ -101,6 +102,41 @@ export async function run(msg, data) {
       ?? null;
 
   if (!player) {
+    /* Fallback: check if the bot still holds a ghost voice connection in this guild/channel */
+    const vm = (() => { try { return getVoiceManager(client); } catch (_) { return null; } })();
+    const botId = cleanId(client?.user?.id ?? "");
+    const ghostChannelId = (() => {
+      if (targetChannelId && vm?.connections?.get?.(targetChannelId)) return targetChannelId;
+      if (botId && cleanGuildId && this.voiceCache) {
+        const botCh = this.voiceCache.getUserLocation?.(cleanGuildId, botId)?.channelId;
+        if (botCh) return cleanId(botCh);
+      }
+      if (targetChannelId && vm?.getConnection?.(targetChannelId)) return targetChannelId;
+      return null;
+    })();
+
+    if (ghostChannelId) {
+      this.markIntentionalLeave?.(ghostChannelId, null);
+      try { vm?.leaveChannel?.(ghostChannelId); } catch (_) {}
+      const ghostConn = vm?.connections?.get?.(ghostChannelId) ?? vm?.getConnection?.(ghostChannelId) ?? null;
+      if (ghostConn) {
+        try { await ghostConn.disconnect?.(); } catch (_) {}
+      }
+      const prefix = this.handler.getPrefix(cleanGuildId) || "%";
+      const chObj = client?.channels?.get?.(ghostChannelId);
+      const channelName = chObj?.name ? `#${chObj.name}` : `<#${ghostChannelId}>`;
+      const embed = new EmbedBuilder()
+        .setColor(0xe9196c)
+        .setAuthor({ name: `👋 ${this.t(msg, "responses.leave.sessionEndedTitle")}` })
+        .setTitle(this.t(msg, "responses.leave.disconnectedBadge"))
+        .setDescription(
+          `🔊 **${this.t(msg, "responses.leave.leftChannel", { channel: channelName })}**\n` +
+          `🗑️ ${this.t(msg, "responses.leave.queueCleared")}`
+        )
+        .setFooter({ text: this.t(msg, "responses.leave.rejoinHint", { prefix }) });
+      return msg.reply({ embeds: [embed] }).catch(() => {});
+    }
+
     if (guildPlayers.length === 0) {
       return msg.reply({ embeds: [leaveNotice(this.t(msg, "responses.leave.notInVoice"))] });
     }
