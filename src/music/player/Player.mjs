@@ -606,6 +606,17 @@ class Player extends EventEmitter {
       this._voiceConn = voiceConn;
       this.connection = voiceConn;
 
+      if (isStageChannel && typeof channel.createStageInstance === "function") {
+        try {
+          const existingStage = typeof channel.fetchStageInstance === "function"
+            ? await channel.fetchStageInstance().catch(() => null)
+            : null;
+          if (!existingStage) {
+            await channel.createStageInstance({ topic: "🎵 Music Session" }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+
       if (typeof voiceConn.isConnected === "function" && !voiceConn.isConnected()) {
         logger.player("[Player] Waiting for LiveKit room to connect...");
         await new Promise((resolve, reject) => {
@@ -685,7 +696,27 @@ class Player extends EventEmitter {
         voiceConn.on("requestVoiceStateSync", onSync);
         voiceConn.on("serverLeave", onServerLeave);
         voiceConn.on("disconnect", onDisconnect);
-        this._vcListeners = { conn: voiceConn, onSync, onServerLeave, onDisconnect };
+
+        const onMigrate = (oldConn, newConn) => {
+          if (this.leaving || this._destroyed || !newConn) return;
+          if (oldConn !== this._voiceConn) return;
+          logger.player(`[Player] Voice connection migrated for channel ${channelId} (e.g. stage speaker promotion)`);
+          this._voiceConn = newConn;
+          this.connection = newConn;
+          this._detachVoiceConnListeners();
+          if (typeof newConn.on === "function") {
+            newConn.on("requestVoiceStateSync", onSync);
+            newConn.on("serverLeave", onServerLeave);
+            newConn.on("disconnect", onDisconnect);
+            this._vcListeners = { conn: newConn, vm, onSync, onServerLeave, onDisconnect, onMigrate };
+            vm?.on?.("connectionMigrate", onMigrate);
+          }
+          this._restoreVolume();
+        };
+        if (vm && typeof vm.on === "function") {
+          vm.on("connectionMigrate", onMigrate);
+        }
+        this._vcListeners = { conn: voiceConn, vm, onSync, onServerLeave, onDisconnect, onMigrate };
       }
 
       this._restoreVolume();
@@ -736,7 +767,7 @@ class Player extends EventEmitter {
     }
     this._pendingInactivityCheck = false;
     if (this._vcListeners?.conn) {
-      const { conn, onSync, onServerLeave, onDisconnect } = this._vcListeners;
+      const { conn, vm, onSync, onServerLeave, onDisconnect, onMigrate } = this._vcListeners;
       const off = typeof conn.off === "function" ? conn.off.bind(conn)
         : typeof conn.removeListener === "function" ? conn.removeListener.bind(conn)
         : null;
@@ -744,6 +775,14 @@ class Player extends EventEmitter {
         try { off("requestVoiceStateSync", onSync); } catch (_) {}
         try { off("serverLeave", onServerLeave); } catch (_) {}
         try { off("disconnect", onDisconnect); } catch (_) {}
+      }
+      if (vm && onMigrate) {
+        const vmOff = typeof vm.off === "function" ? vm.off.bind(vm)
+          : typeof vm.removeListener === "function" ? vm.removeListener.bind(vm)
+          : null;
+        if (vmOff) {
+          try { vmOff("connectionMigrate", onMigrate); } catch (_) {}
+        }
       }
       this._vcListeners = null;
     }

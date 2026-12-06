@@ -84,6 +84,20 @@ const BotVoiceMixin = {
         seedCache(channelId);
         return makeResult(channelId);
       }
+      if (vm && typeof vm.listParticipantsInChannel === "function") {
+        const cleanUser = cleanId(userId);
+        for (const ch of (this.client?.channels?.values?.() ?? [])) {
+          const chGuild = cleanId(ch.guildId ?? ch.guild?.id ?? ch.server_id ?? ch.serverId);
+          if (chGuild !== cleanGuild) continue;
+          if (ch.type !== 2 && ch.type !== 13 && !ch.isStage?.() && !ch.isVoiceBased?.()) continue;
+          const participants = vm.listParticipantsInChannel(cleanGuild, ch.id) ?? [];
+          if (participants.some(pId => cleanId(pId) === cleanUser)) {
+            logger.voice(`[checkVC] HIT vm.listParticipantsInChannel → ${ch.id}`);
+            seedCache(ch.id);
+            return makeResult(ch.id);
+          }
+        }
+      }
     } catch (e) { logger.voice(`[checkVC] vm error: ${e.message}`); }
 
     try {

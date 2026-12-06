@@ -22,7 +22,7 @@ import Watchdog247 from "./Watchdog247.mjs";
 import RejoinBackoff from "./RejoinBackoff.mjs";
 
 const RAW_GATEWAY_INTEREST =
-    /"(?:t|op)":\s*(?:"(?:VOICE_STATE_UPDATE|VOICE_SERVER_UPDATE|GUILD_CREATE|READY|RESUMED|MESSAGE_CREATE)"|(?:0|7|9|10|11|12)\b)/;
+    /"(?:t|op)":\s*(?:"(?:VOICE_STATE_UPDATE|VOICE_SERVER_UPDATE|STAGE_VOICE_STATES_SYNC|STAGE_AUDIENCE_LIST_UPDATE|GUILD_CREATE|READY|RESUMED|MESSAGE_CREATE)"|(?:0|7|9|10|11|12)\b)/;
 
 /** @class GatewayHandler @description Handles all gateway events relevant to voice state tracking, 24/7 mode, boot recovery, presence rotation, and permission checks. Key responsibilities include voice state cache seeding and updates, bot move-away detection with 24/7 rejoin scheduling, boot recovery with sequential rejoin of 24/7 channels, inactivity timer management on human join/leave, and guild create/delete handling with startup grace period. */
 class GatewayHandler {
@@ -314,6 +314,36 @@ class GatewayHandler {
                   if (!userId || !channelId) continue;
                   const isBot  = resolveIsBotUser({ userId, member: state.member, guild: client.guilds?.get?.(gId), client, botId: client.user?.id });
                   remix.voiceCache.updateUser({ guildId: gId, userId, channelId, isBot });
+                }
+              }
+            }
+
+            if (payload.t === "STAGE_VOICE_STATES_SYNC") {
+              const d = payload.d;
+              const gId = cleanId(d?.guild_id ?? d?.guildId);
+              const chId = cleanId(d?.channel_id ?? d?.channelId);
+              const states = d?.voice_states;
+              if (gId && chId && Array.isArray(states)) {
+                for (const state of states) {
+                  const uId = cleanId(state?.user_id ?? state?.userId);
+                  if (!uId) continue;
+                  const isBot = resolveIsBotUser({ userId: uId, member: state?.member, guild: client.guilds?.get?.(gId), client, botId: client.user?.id });
+                  remix.voiceCache.updateUser({ guildId: gId, userId: uId, channelId: chId, isBot });
+                }
+              }
+            }
+
+            if (payload.t === "STAGE_AUDIENCE_LIST_UPDATE") {
+              const d = payload.d;
+              const gId = cleanId(d?.guild_id ?? d?.guildId);
+              const chId = cleanId(d?.channel_id ?? d?.channelId);
+              const items = d?.items ?? d?.audience ?? [];
+              if (gId && chId && Array.isArray(items)) {
+                for (const item of items) {
+                  const uId = cleanId(item?.user_id ?? item?.userId ?? item?.user?.id ?? item?.id);
+                  if (!uId) continue;
+                  const isBot = resolveIsBotUser({ userId: uId, member: item?.member, guild: client.guilds?.get?.(gId), client, botId: client.user?.id });
+                  remix.voiceCache.updateUser({ guildId: gId, userId: uId, channelId: chId, isBot });
                 }
               }
             }
