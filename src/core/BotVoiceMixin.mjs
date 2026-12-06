@@ -101,6 +101,25 @@ const BotVoiceMixin = {
     } catch (e) { logger.voice(`[checkVC] vm error: ${e.message}`); }
 
     try {
+      const guildPlayers = this.players?.getGuildPlayers?.(cleanGuild) ?? [];
+      const cleanUser = cleanId(userId);
+      for (const [chId, player] of guildPlayers) {
+        const remote = player?._voiceConn?.room?.remoteParticipants;
+        if (!remote) continue;
+        for (const [, participant] of remote) {
+          const ident = String(participant?.identity ?? "");
+          const m = /^m:(\d+)$/.exec(ident) ?? /^user_(\d+)_/.exec(ident);
+          const pUserId = cleanId(m?.[1] ?? ident);
+          if (pUserId && pUserId === cleanUser) {
+            logger.voice(`[checkVC] HIT LiveKit remoteParticipants → ${chId}`);
+            seedCache(chId);
+            return makeResult(chId);
+          }
+        }
+      }
+    } catch (e) { logger.voice(`[checkVC] LiveKit room error: ${e.message}`); }
+
+    try {
       const guild = this.client.guilds.get(guildId) ?? this.client.guilds.get(cleanGuild);
       const voiceStates = guild?.voice_states ?? guild?.voiceStates ?? null;
       if (voiceStates) {
@@ -130,6 +149,25 @@ const BotVoiceMixin = {
     } catch (e) { logger.voice(`[checkVC] scan error: ${e.message}`); }
 
     try {
+      const guildPlayers = this.players?.getGuildPlayers?.(cleanGuild) ?? [];
+      const cleanUser = cleanId(userId);
+      for (const [chId, player] of guildPlayers) {
+        const remote = player?._voiceConn?.room?.remoteParticipants;
+        if (!remote) continue;
+        for (const [, participant] of remote) {
+          const ident = String(participant?.identity ?? "");
+          const m = /^m:(\d+)$/.exec(ident) ?? /^user_(\d+)_/.exec(ident);
+          const pUserId = cleanId(m?.[1] ?? ident);
+          if (pUserId && pUserId === cleanUser) {
+            logger.voice(`[checkVC] HIT LiveKit remoteParticipants → ${chId}`);
+            seedCache(chId);
+            return makeResult(chId);
+          }
+        }
+      }
+    } catch (e) { logger.voice(`[checkVC] LiveKit room error: ${e.message}`); }
+
+    try {
       const guild = this.client.guilds.get(guildId) ?? this.client.guilds.get(cleanGuild);
       if (guild && typeof guild.fetchMember === "function") {
         logger.voice(`[checkVC] Trying REST fetchMember fallback for user ${userId}`);
@@ -145,6 +183,25 @@ const BotVoiceMixin = {
     } catch (e) { logger.voice(`[checkVC] REST fallback error: ${e.message}`); }
 
     try {
+      const guildPlayers = this.players?.getGuildPlayers?.(cleanGuild) ?? [];
+      const cleanUser = cleanId(userId);
+      for (const [chId, player] of guildPlayers) {
+        const remote = player?._voiceConn?.room?.remoteParticipants;
+        if (!remote) continue;
+        for (const [, participant] of remote) {
+          const ident = String(participant?.identity ?? "");
+          const m = /^m:(\d+)$/.exec(ident) ?? /^user_(\d+)_/.exec(ident);
+          const pUserId = cleanId(m?.[1] ?? ident);
+          if (pUserId && pUserId === cleanUser) {
+            logger.voice(`[checkVC] HIT LiveKit remoteParticipants → ${chId}`);
+            seedCache(chId);
+            return makeResult(chId);
+          }
+        }
+      }
+    } catch (e) { logger.voice(`[checkVC] LiveKit room error: ${e.message}`); }
+
+    try {
       const guild = this.client.guilds.get(guildId) ?? this.client.guilds.get(cleanGuild);
       if (guild && typeof this.client.rest?.get === "function") {
         logger.voice(`[checkVC] Trying raw REST /guilds/${cleanGuild}/members/${userId}`);
@@ -157,6 +214,24 @@ const BotVoiceMixin = {
         }
       }
     } catch (e) { logger.voice(`[checkVC] raw REST error: ${e.message}`); }
+
+    try {
+      const activeStages = [];
+      for (const ch of (this.client?.channels?.values?.() ?? [])) {
+        const chGuild = cleanId(ch.guildId ?? ch.guild?.id ?? ch.server_id ?? ch.serverId);
+        if (chGuild !== cleanGuild) continue;
+        if (ch.type !== 13 && !ch.isStage?.()) continue;
+        const c = ch.counts;
+        const total = c ? ((c.speakers ?? 0) + (c.audience ?? 0) + (c.raisedHand ?? 0)) : 0;
+        if (total > 0 || ch.isLive) {
+          activeStages.push(ch.id);
+        }
+      }
+      if (activeStages.length === 1) {
+        logger.voice(`[checkVC] HIT single active StageChannel → ${activeStages[0]}`);
+        return makeResult(activeStages[0]);
+      }
+    } catch (e) { logger.voice(`[checkVC] stage fallback error: ${e.message}`); }
 
     logger.voice(`[checkVC] MISS — returning empty`);
     return _empty;

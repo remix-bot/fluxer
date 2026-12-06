@@ -592,6 +592,38 @@ class GatewayHandler {
       this._handleVoiceStatesSync(data);
     });
 
+    if (Events.StageVoiceStatesSync) {
+      client.on(Events.StageVoiceStatesSync, (data) => {
+        const gId = cleanId(data?.guild_id ?? data?.guildId);
+        const chId = cleanId(data?.channel_id ?? data?.channelId);
+        const states = data?.voice_states ?? data?.voiceStates;
+        if (gId && chId && Array.isArray(states)) {
+          for (const state of states) {
+            const uId = cleanId(state?.user_id ?? state?.userId);
+            if (!uId) continue;
+            const isBot = resolveIsBotUser({ userId: uId, member: state?.member, guild: client.guilds?.get?.(gId), client, botId: client.user?.id });
+            remix.voiceCache.updateUser({ guildId: gId, userId: uId, channelId: chId, isBot });
+          }
+        }
+      });
+    }
+
+    if (Events.StageAudienceListUpdate) {
+      client.on(Events.StageAudienceListUpdate, (data) => {
+        const gId = cleanId(data?.guild_id ?? data?.guildId);
+        const chId = cleanId(data?.channel_id ?? data?.channelId);
+        const items = data?.items ?? data?.audience ?? [];
+        if (gId && chId && Array.isArray(items)) {
+          for (const item of items) {
+            const uId = cleanId(item?.user_id ?? item?.userId ?? item?.user?.id ?? item?.id);
+            if (!uId) continue;
+            const isBot = resolveIsBotUser({ userId: uId, member: item?.member, guild: client.guilds?.get?.(gId), client, botId: client.user?.id });
+            remix.voiceCache.updateUser({ guildId: gId, userId: uId, channelId: chId, isBot });
+          }
+        }
+      });
+    }
+
     client.on(Events.ChannelDelete ?? "channelDelete", (channel) => {
       this._handleChannelDelete(channel);
     });

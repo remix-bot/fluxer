@@ -82,7 +82,15 @@ export async function run(message, data) {
 
   const { channelId: cid } = await this.players.checkVoiceChannels(message);
   if (!cid) {
-    const prefix = this.handler.getPrefix(getMessageGuildId(message));
+    const guildId = cleanId(getMessageGuildId(message));
+    const hasStage = [...(this.client?.channels?.values?.() ?? [])].some(c => {
+      const cGuildId = cleanId(c.guildId ?? c.guild?.id ?? c.server_id ?? c.serverId);
+      return cGuildId === guildId && (c.type === 13 || c.isStage?.());
+    });
+    if (hasStage) {
+      return this.players.promptVC(message);
+    }
+    const prefix = this.handler.getPrefix(guildId);
     const embed = new EmbedBuilder()
       .setColor(getGlobalColor())
       .setAuthor({ name: this.t(message, "responses.join.promptAuthor") })
