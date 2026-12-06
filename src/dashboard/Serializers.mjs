@@ -83,10 +83,10 @@ const Serializers = {
    */
   convertChannel(channel) {
     const type = channel.type ?? 0;
-    const isVoice = channel.isVoice?.() || type === 2;
+    const isVoice = channel.isVoice?.() || channel.isStage?.() || channel.isVoiceBased?.() || type === 2 || type === 13;
     const isCategory = type === 4;
     const isText = !isVoice && !isCategory && (
-        type === 0 || type === 5 || type === 13 ||
+        type === 0 || type === 5 ||
         (typeof channel.isText === "function" && channel.isText())
     );
     let voiceParticipants = [];

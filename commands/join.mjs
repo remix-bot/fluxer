@@ -48,7 +48,8 @@ function resolveChannelId(rawArg, ctx, message) {
   const allChannels = [...(ctx.client?.channels?.values?.() ?? [])];
   const match = allChannels.find(c => {
     const cServerId = cleanId(c.guildId ?? c.guild?.id ?? c.server_id ?? c.serverId);
-    return c.type === 2 && cServerId === guildId && c.name?.toLowerCase() === rawArg.toLowerCase();
+    const isVoice = c.type === 2 || c.type === 13 || c.isStage?.() || c.isVoiceBased?.();
+    return isVoice && cServerId === guildId && c.name?.toLowerCase() === rawArg.toLowerCase();
   });
   return match?.id ?? null;
 }

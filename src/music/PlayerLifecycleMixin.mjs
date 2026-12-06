@@ -165,7 +165,7 @@ const PlayerLifecycleMixin = {
         ? [...(this.commands.client?.channels?.values?.() ?? [])]
             .filter(c => {
               const channelGuildId = cleanId(c.guildId ?? c.guild?.id ?? c.server_id ?? c.serverId);
-              const isVoice = c.type === 2;
+              const isVoice = c.type === 2 || c.type === 13 || c.isStage?.() || c.isVoiceBased?.();
               return channelGuildId === cleanGuildId && isVoice;
             })
         : [];
@@ -305,7 +305,7 @@ const PlayerLifecycleMixin = {
       return null;
     }
 
-    const isVoice = channel.type === 2;
+    const isVoice = channel.type === 2 || channel.type === 13 || channel.isStage?.() || channel.isVoiceBased?.();
 
     if (!isVoice) {
       message.reply(this._t(message, "responses._common.voiceChannelRequired"));

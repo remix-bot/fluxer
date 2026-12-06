@@ -280,7 +280,8 @@ const BotVoiceMixin = {
 
     const channel = await resolveChannelCached(this.client, cleanChannelId);
     if (!channel) throw new Error("Channel not found");
-    if (channel.type !== 2) throw new Error("Not a voice channel");
+    const isVoice = channel.type === 2 || channel.type === 13 || channel.isStage?.() || channel.isVoiceBased?.();
+    if (!isVoice) throw new Error("Not a voice channel");
 
     if (this.players._pendingJoins?.has?.(cleanChannelId)) {
       throw new Error("Join already in progress for this channel");
@@ -595,7 +596,8 @@ const BotVoiceMixin = {
         if (!channelId) { await store.clearSnapshot(guildId); continue; }
 
         const channel = await resolveChannelCached(this.client, channelId);
-        if (!channel || channel.type !== 2) {
+        const isVoice = channel && (channel.type === 2 || channel.type === 13 || channel.isStage?.() || channel.isVoiceBased?.());
+        if (!isVoice) {
           logger.player(`[Restore] Channel ${channelId} for guild ${guildId} is gone — dropping snapshot.`);
           await store.clearSnapshot(guildId);
           continue;
@@ -776,7 +778,7 @@ const BotVoiceMixin = {
         ownerId: guild.ownerId ?? null,
         channels: allChannels,
         channelIds: channelIds,
-        voiceChannels: allChannels.filter(c => c.isVoice),
+        voiceChannels: allChannels.filter(c => c.isVoice || c.isStage || c.type === 13),
       });
     }
 

@@ -552,7 +552,8 @@ class Player extends EventEmitter {
         if (permErr?.message?.includes?.("Bot lacks")) throw permErr;
       }
 
-      logger.player(`[Player] Joining channel ${channelId} via vm.join() (LiveKit)...`);
+      const isStageChannel = channel?.type === 13 || channel?.isStage?.() === true;
+      logger.player(`[Player] Joining ${isStageChannel ? "stage" : "voice"} channel ${channelId} via vm.join() (LiveKit)...`);
       const vm = getVoiceManager(this.client);
       if (!vm) {
         throw new Error("VoiceManager not available — call getVoiceManager(client) before login");
@@ -561,7 +562,24 @@ class Player extends EventEmitter {
       let voiceConn;
       let gatewayErrHandler = null;
       try {
-        const joinPromise = vm.join(channel);
+        const doJoin = async () => {
+          if (!isStageChannel) return vm.join(channel);
+          try {
+            return await vm.join(channel, { speaker: true });
+          } catch (stageErr) {
+            const msg = String(stageErr?.message ?? stageErr ?? "");
+            if (/403|permission|mute|speaker|Missing/i.test(msg)) {
+              logger.warn(`[Player] Stage join as speaker failed for ${channelId} (${msg}) — joining as audience and requesting to speak.`);
+              const conn = await vm.join(channel);
+              if (typeof channel.setRequestToSpeak === "function") {
+                channel.setRequestToSpeak(true).catch(() => {});
+              }
+              return conn;
+            }
+            throw stageErr;
+          }
+        };
+        const joinPromise = doJoin();
         const errPromise = new Promise((_, reject) => {
           gatewayErrHandler = (d) => {
             if (d?.code === "VOICE_CHANNEL_FULL" || /voice channel is full/i.test(d?.message ?? "")) {
