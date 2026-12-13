@@ -131,8 +131,14 @@ export class FluxerAudioBridge extends EventEmitter {
             if (trackstreamFallback !== null) return trackstreamFallback;
             if (generation !== this._playGeneration) return "stopped";
           }
-          /* If trackInfo has a playable URL, fall back to in-process ffmpeg decoding */
-          if (trackInfo.url && trackInfo.url.startsWith("http")) {
+          /* If trackInfo has a direct media URL (not a webpage like youtube.com/watch), fall back to in-process ffmpeg decoding */
+          const isWebPageUrl = (() => {
+            try {
+              const h = new URL(trackInfo.url).hostname.toLowerCase();
+              return /(^|\.)(youtube\.com|youtu\.be|spotify\.com|soundcloud\.com)$/.test(h);
+            } catch (_) { return false; }
+          })();
+          if (trackInfo.url && trackInfo.url.startsWith("http") && !isWebPageUrl) {
             try {
               logger.player("[AudioBridge] Falling back to in-process ffmpeg decode for: " + trackInfo.url.substring(0, 80));
               return await this._playViaFfmpeg(conn, trackInfo.url, durationMs, generation);
