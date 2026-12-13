@@ -227,7 +227,6 @@ const PlaybackMixin = {
     this._paused          = false;
     this._pausedAt        = null;
     this._queueEndedSent  = false;
-    this._consecutiveErrors = 0;
     this._radioReconnects   = 0;
 
     if (songData.type !== "radio" || !this._radioAnnounced) {
@@ -290,6 +289,7 @@ const PlaybackMixin = {
       } else {
         await this._playTrackViaBridge(songData, { seekSeconds: seekSec });
       }
+      this._consecutiveErrors = 0;
 
       if (trackOptMatch && trackOptMatch.endMs > 0) {
         const elapsedMs = Date.now() - this.startedPlaying;
