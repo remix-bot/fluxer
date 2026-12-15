@@ -69,7 +69,38 @@ export async function run(msg, data) {
     targetChannelId = cleanId(specifiedChannel);
   } else {
     const { channelId: userChannelId } = await this.players.checkVoiceChannels(msg);
-    if (userChannelId) targetChannelId = cleanId(userChannelId);
+    const cleanUserCh = userChannelId ? cleanId(userChannelId) : null;
+    const matchingPlayer = cleanUserCh
+      ? (this.players.playerMap.get(cleanUserCh)
+          ?? guildPlayers.find(([mapKey, p]) =>
+              cleanId(p._channelId) === cleanUserCh || cleanId(mapKey) === cleanUserCh
+            )?.[1]
+          ?? null)
+      : null;
+
+    if (matchingPlayer) {
+      targetChannelId = cleanUserCh;
+    } else if (guildPlayers.length === 1) {
+      /* Single active player in the guild and no channel specified — leave it directly */
+      const [onlyKey, onlyPlayer] = guildPlayers[0];
+      targetChannelId = cleanId(onlyPlayer._channelId ?? onlyKey);
+    } else if (guildPlayers.length > 1) {
+      const leaveNoticeMulti = new EmbedBuilder()
+        .setColor(0xe9196c)
+        .setAuthor({ name: `👋 ${this.t(msg, "responses.leave.sessionEndedTitle")}` })
+        .setDescription(
+          this.t(msg, "responses.leave.specifyChannel", {
+            channels: guildPlayers.map(([mapKey, p]) => {
+              const id = cleanId(p._channelId ?? mapKey);
+              return `• ${id ? `<#${id}>` : "`unknown`"}`;
+            }).join("\n"),
+            prefix: this.handler.getPrefix(msg.message?.guildId ?? msg.channel?.guild?.id)
+          })
+        );
+      return msg.reply({ embeds: [leaveNoticeMulti] });
+    } else {
+      targetChannelId = cleanUserCh;
+    }
   }
 
   const leaveNotice = (desc) => new EmbedBuilder()
@@ -77,29 +108,13 @@ export async function run(msg, data) {
     .setAuthor({ name: `👋 ${this.t(msg, "responses.leave.sessionEndedTitle")}` })
     .setDescription(desc);
 
-  if (!targetChannelId) {
-    if (guildPlayers.length === 0) {
-      return msg.reply({ embeds: [leaveNotice(this.t(msg, "responses.leave.notInVoice"))] });
-    }
-    const channelList = guildPlayers.map(([mapKey, p]) => {
-      const id = cleanId(p._channelId ?? mapKey);
-      return id ? `<#${id}>` : "\`unknown\`";
-    });
-    return msg.reply({
-      embeds: [leaveNotice(
-        this.t(msg, "responses.leave.specifyChannel", {
-          channels: channelList.map(c => `• ${c}`).join("\n"),
-          prefix: this.handler.getPrefix(msg.message?.guildId ?? msg.channel?.guild?.id)
-        })
-      )]
-    });
-  }
-
-  const player = this.players.playerMap.get(targetChannelId)
-      ?? guildPlayers.find(([mapKey, p]) =>
-          cleanId(p._channelId) === targetChannelId || cleanId(mapKey) === targetChannelId
-      )?.[1]
-      ?? null;
+  const player = targetChannelId
+      ? (this.players.playerMap.get(targetChannelId)
+          ?? guildPlayers.find(([mapKey, p]) =>
+              cleanId(p._channelId) === targetChannelId || cleanId(mapKey) === targetChannelId
+            )?.[1]
+          ?? null)
+      : null;
 
   if (!player) {
     /* Fallback: check if the bot still holds a ghost voice connection in this guild/channel */
