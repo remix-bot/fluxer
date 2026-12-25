@@ -24,12 +24,13 @@ export class LavalinkManager extends EventEmitter {
   /** @private @type {Map<string, object>} @description Cached VOICE_SERVER_UPDATE payloads keyed by guild ID. */
   _cachedVoiceServerUpdates = new Map();
 
-/** Create a new LavalinkManager and initialize the underlying lavalink-client connection. @param {object} nodeCfg - Node configuration (id, host, port, password, secure). @param {object} client - bot client instance. @param {object} user - Bot user object with id and username. */
-  constructor(nodeCfg, client, user) {
+/** Create a new LavalinkManager and initialize the underlying lavalink-client connection. @param {object} nodeCfg - Node configuration (id, host, port, password, secure). @param {object} client - bot client instance. @param {object} user - Bot user object with id and username. @param {object} [remix] - Remix bot instance (used for Redis search caching). */
+  constructor(nodeCfg, client, user, remix = null) {
     super();
     this.setMaxListeners(50);
     this._nodeCfg = nodeCfg;
     this._client = client;
+    this.remix = remix;
     const requestSignalTimeoutMS = Number(nodeCfg.requestTimeout ?? 60_000);
 
     this.lavalink = new LavalinkClientManager({

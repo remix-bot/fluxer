@@ -29,10 +29,17 @@ const RpcHandlersMixin = {
    * @returns {Promise<object>} Result object with `message` or `error`.
    */
   async runFunction(params) {
+    const data = params?.data ?? {};
+    const configuredSecret = this.remix?.config?.dashboard?.secret;
+    if (configuredSecret && data.secret !== configuredSecret) {
+      logger.warn("[Dashboard] runFunction rejected: missing or invalid dashboard secret");
+      return { error: "Unauthorized" };
+    }
+
     let user;
-    if (params.data?.user) {
+    if (data.user) {
       try {
-        user = await this.remix.client.users.fetch(params.data.user);
+        user = await this.remix.client.users.fetch(data.user);
       } catch (e) {
         logger.dashboard("[Dashboard] Error:", e);
         return { error: "Invalid User" };
@@ -45,11 +52,11 @@ const RpcHandlersMixin = {
         try {
           const chMgr = this.remix.client.channels;
           if (typeof chMgr.fetch === "function") {
-            voiceChannel = await chMgr.fetch(params.data.channel).catch(() => null);
-            if (params.data.text) textChannel = await chMgr.fetch(params.data.text).catch(() => null);
+            voiceChannel = await chMgr.fetch(data.channel).catch(() => null);
+            if (data.text) textChannel = await chMgr.fetch(data.text).catch(() => null);
           } else {
-            voiceChannel = chMgr.get(params.data.channel);
-            if (params.data.text) textChannel = chMgr.get(params.data.text);
+            voiceChannel = chMgr.get(data.channel);
+            if (data.text) textChannel = chMgr.get(data.text);
           }
           if (!voiceChannel) return { error: "Voice channel not found" };
 
@@ -114,7 +121,7 @@ const RpcHandlersMixin = {
       }
 
       case "pausePlayback": {
-        const player = this._getPlayerById(params.data.player);
+        const player = this._getPlayerById(data.player);
         if (!player) return { error: "Player not found" };
         const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
@@ -123,7 +130,7 @@ const RpcHandlersMixin = {
       }
 
       case "resumePlayback": {
-        const player = this._getPlayerById(params.data.player);
+        const player = this._getPlayerById(data.player);
         if (!player) return { error: "Player not found" };
         const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
@@ -132,7 +139,7 @@ const RpcHandlersMixin = {
       }
 
       case "skip": {
-        const player = this._getPlayerById(params.data.player);
+        const player = this._getPlayerById(data.player);
         if (!player) return { error: "Player not found" };
         const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
@@ -141,11 +148,11 @@ const RpcHandlersMixin = {
       }
 
       case "volume": {
-        const player = this._getPlayerById(params.data.player);
+        const player = this._getPlayerById(data.player);
         if (!player) return { error: "Player not found" };
         const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
-        const vol = Number(params.data.volume);
+        const vol = Number(data.volume);
         if (isNaN(vol) || vol < 0 || vol > 2) return {
           error: "Volume must be between 0 and 2" };
         const msg = player.setVolume(vol);
@@ -153,13 +160,13 @@ const RpcHandlersMixin = {
       }
 
       case "addToQueue": {
-        const player = this._getPlayerById(params.data.player);
+        const player = this._getPlayerById(data.player);
         if (!player) return { error: "Player not found" };
         if (!user) return { error: "Invalid user" };
         const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
-        const type = params.data.type;
-        const query = params.data.query;
+        const type = data.type;
+        const query = data.query;
         if (!query || typeof query !== "string") return { error: "Missing or invalid query" };
         if (query.length > 500) return { error: "Query too long (max 500 characters)" };
         if (type === "radio") {
@@ -215,10 +222,10 @@ const RpcHandlersMixin = {
 
       case "leave": {
         if (!user) return { error: "Invalid user" };
-        const playerId = params.data.channel ?? params.data.player;
+        const playerId = data.channel ?? data.player;
         const player = this._getPlayerById(playerId);
         if (!player) return { error: "Player not found" };
-        const authErr = await this._authorizeUserInGuild(user, player._guildId);
+        const authErr = this._authorizePlayerControl(user, player);
         if (authErr) return { error: authErr };
         if (player._dashboardUsers && user) {
           const idx = player._dashboardUsers.indexOf(String(user.id));

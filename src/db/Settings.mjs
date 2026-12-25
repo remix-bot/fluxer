@@ -418,6 +418,21 @@ export class RemoteSettingsManager extends SettingsManager {
   async _doSave(server) {
     const escapedData = mysql.escape(JSON.stringify(server.data));
     const escapedId = mysql.escape(server.id);
+
+    /* Upsert so a brand-new guild row is created even if a prior INSERT
+       (issued by update() -> create()) failed silently. An UPDATE-only
+       statement matches zero rows for a guild that was never inserted,
+       so the settings change would be silently lost. */
+    if (this.botId && this._hasBotIdColumn) {
+      const bi = this._botIdInsert();
+      const r = await this.query(
+        `INSERT INTO settings (id, data${bi.col}) VALUES (${escapedId}, ${escapedData}${bi.val}) `
+        + `ON DUPLICATE KEY UPDATE data = VALUES(data)`
+      );
+      if (r.error) logger.error('[Settings] save error:', r.error);
+      return;
+    }
+
     const r = await this.query(`UPDATE settings SET data = ${escapedData} WHERE id=${escapedId}${this._botIdWhere()}`);
     if (r.error) logger.error('[Settings] save error:', r.error);
   }

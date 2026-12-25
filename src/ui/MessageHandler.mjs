@@ -808,7 +808,22 @@ export class MessageHandler {
     m.message.react(arrows[0]).catch(() => {});
     m.message.react(arrows[1]).catch(() => {});
 
+    const guildId = msg.message?.guildId ?? null;
+    let closeTimer = setTimeout(() => {
+      unobserve();
+      m.edit(this.t(guildId, "pagination.embed.sclosedContent", { content: send() })).catch(() => {});
+    }, 5 * 60 * 1000);
+
+    const resetTimer = () => {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        unobserve();
+        m.edit(this.t(guildId, "pagination.embed.sclosedContent", { content: send() })).catch(() => {});
+      }, 5 * 60 * 1000);
+    };
+
     const unobserve = m.onReaction(arrows, (e) => {
+      resetTimer();
       if (e.emoji_id === arrows[0]) {
         currPage.n = Math.max(0, currPage.n - 1);
       } else {
@@ -816,12 +831,6 @@ export class MessageHandler {
       }
       m.edit(send()).catch(() => {});
     });
-
-    const guildId = msg.message?.guildId ?? null;
-    setTimeout(() => {
-      unobserve();
-      m.edit(this.t(guildId, "pagination.embed.sclosedContent", { content: send() })).catch(() => {});
-    }, 5 * 60 * 1000);
   }
 
   /**

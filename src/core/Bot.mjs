@@ -397,7 +397,7 @@ class Remix {
 
         if (!lavalinkInitialised) {
           lavalinkInitialised = true;
-          this.lavalink = new LavalinkManager(config.nodelink ?? {}, client, { id: botId, username: client.user?.username ?? "bot" });
+          this.lavalink = new LavalinkManager(config.nodelink ?? {}, client, { id: botId, username: client.user?.username ?? "bot" }, this);
           this.lavalink.remix = this;
           this.lavalink.on("ready", () => {
             logger.lavalink("[Lavalink] Session ready");

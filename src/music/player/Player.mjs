@@ -212,6 +212,12 @@ class Player extends EventEmitter {
         if (!current || this._destroyed || this.leaving || this._paused) return;
         if (!this.startedPlaying) return;
         const pos = Math.max(0, Date.now() - this.startedPlaying);
+        /* Only write when the position has meaningfully changed since the
+           last heartbeat; avoids a steady 15s UPDATE per active player
+           that amplifies MySQL pool pressure at scale. */
+        const last = this._lastPersistedPositionMs ?? 0;
+        if (Math.abs(pos - last) < 1_000) return;
+        this._lastPersistedPositionMs = pos;
         this.client?._remix?.playerState?.updatePosition?.(this._guildId, pos)?.catch?.(e => logPersistError("updatePosition", e));
       } catch (e) { logPersistError("updatePosition/sync", e); }
     }, 15_000);
@@ -677,8 +683,14 @@ class Player extends EventEmitter {
           this.connection = null;
           const cId = cleanId(this._channelId ?? this._home247Channel ?? "");
           const is247 = this._get247Mode() === "on";
-          if (is247) {
-            /* 24/7 channels are managed centrally by GatewayHandler and schedule247Rejoin to prevent race conditions */
+          const gId = cleanId(this._guildId ?? "");
+          const ctx = this.client?._remix;
+          if (is247 && cId && gId && typeof ctx?.schedule247Rejoin === "function") {
+            /* Arm a bot-level rejoin for 24/7 channels immediately so silent disconnects
+             * (no VOICE_STATE_UPDATE to trigger GatewayHandler) recover within seconds,
+             * not up to the 60s watchdog sweep. */
+            logger.player(`[Player] 24/7 voice disconnected for ${cId} — arming immediate rejoin`);
+            ctx.schedule247Rejoin(cId, gId);
             return;
           }
           if (cId && (this.queue?.getCurrent() || !(this.queue?.isEmpty?.() ?? true))) {

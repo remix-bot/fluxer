@@ -10,6 +10,7 @@
  * FluxerAudioBridge instance.
  */
 
+import { Transform } from "node:stream";
 import { logger } from "../../core/Logger.mjs";
 import { WebMOpusMuxer, OPUS_FRAME_MS } from "./WebMOpusMuxer.mjs";
 import { StreamPositioner } from "./StreamPositioner.mjs";
@@ -23,6 +24,8 @@ const PCM_RATE = 48000;
 const PCM_CHANNELS = 2;
 /** @type {number} @description Opus frame size in samples per channel (20ms @ 48kHz). */
 const PCM_FRAME_SIZE = 960;
+/** @type {number} @description Exact byte length of one s16le 48kHz stereo Opus frame (960 * 2 * 2 = 3840). */
+const PCM_FRAME_BYTES = PCM_FRAME_SIZE * PCM_CHANNELS * 2;
 /** @type {number} @description Opus encoding bitrate. */
 const OPUS_BITRATE = 128000;
 
@@ -229,6 +232,51 @@ const StreamPipeline = {
     }
     try { encoder.setBitrate(OPUS_BITRATE); } catch (_) {}
 
+    /* Guard against synchronous opusscript WASM crashes (RangeError: offset is
+       out of bounds / celt_isnan abort) so a single corrupt frame or teardown
+       race fails only this track instead of killing the entire shard process. */
+    if (typeof encoder._encode === "function") {
+      const origEncode = encoder._encode.bind(encoder);
+      let encodeFailed = false;
+      encoder._encode = (buffer) => {
+        if (encodeFailed || encoder.destroyed) return null;
+        try {
+          if (!buffer || buffer.length !== PCM_FRAME_BYTES) return null;
+          return origEncode(buffer);
+        } catch (err) {
+          encodeFailed = true;
+          logger.warn("[AudioBridge] Opus encode failed (isolated): " + (err?.message ?? err));
+          try { encoder.destroy(err); } catch (_) {}
+          return null;
+        }
+      };
+    }
+
+    /* Frame-align incoming PCM chunks into fresh, 2-byte-aligned 3840-byte
+       buffers so opusscript never reads past typed-array bounds. */
+    let remainder = Buffer.alloc(0);
+    const framer = new Transform({
+      transform(chunk, _enc, cb) {
+        if (!chunk || chunk.length === 0) return cb();
+        const combined = remainder.length > 0 ? Buffer.concat([remainder, chunk]) : chunk;
+        let offset = 0;
+        while (offset + PCM_FRAME_BYTES <= combined.length) {
+          const frame = Buffer.allocUnsafe(PCM_FRAME_BYTES);
+          combined.copy(frame, 0, offset, offset + PCM_FRAME_BYTES);
+          this.push(frame);
+          offset += PCM_FRAME_BYTES;
+        }
+        remainder = offset < combined.length
+          ? Buffer.from(combined.subarray(offset))
+          : Buffer.alloc(0);
+        cb();
+      },
+      flush(cb) {
+        remainder = Buffer.alloc(0);
+        cb();
+      },
+    });
+
     const muxer = new WebMOpusMuxer({ sampleRate: PCM_RATE, channels: PCM_CHANNELS });
     this._encoder = encoder;
 
@@ -237,14 +285,17 @@ const StreamPipeline = {
         logger.player("[AudioBridge] PCM source torn down after stop: " + err.message);
       } else {
         logger.warn("[AudioBridge] PCM source error: " + err.message);
-        encoder.destroy(err);
+        framer.destroy(err);
       }
+    });
+    framer.on("error", (err) => {
+      encoder.destroy(err);
     });
     encoder.on("error", (err) => {
       muxer.destroy(err);
     });
 
-    pcmStream.pipe(encoder).pipe(muxer);
+    pcmStream.pipe(framer).pipe(encoder).pipe(muxer);
     return muxer;
   },
 

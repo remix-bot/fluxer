@@ -121,7 +121,8 @@
     "enabled": false,
     "redis": {
       "url": "redis://127.0.0.1:6379"
-    }
+    },
+    "secret": "a shared secret string the dashboard frontend sends with every RPC call; blocks unauthenticated callers from impersonating users or controlling playback"
   },
   "lastfm": {
     "Comment": "Last.fm integration: auto-scrobble songs, play loved/top/recent tracks. Register at https://www.last.fm/api/account/create",

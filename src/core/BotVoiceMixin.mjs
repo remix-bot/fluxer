@@ -15,7 +15,6 @@ import { getGlobalColor, PageBuilder } from "../ui/index.mjs";
 import { cleanId } from "../utils/Utils.mjs";
 import { remove247ChannelMode, isPlayerConnectionDead, detachPlayerFromManager, resolveChannelCached } from "../utils/Helpers247.mjs";
 import { logger } from "./Logger.mjs";
-import { Dashboard } from "../dashboard/Dashboard.mjs";
 
 /**
  * @type {object}
