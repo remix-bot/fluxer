@@ -320,8 +320,8 @@ const PlaybackMixin = {
           try {
             await this.join(cId);
             if (this._voiceConn) {
-              this._consecutiveErrors = 0;
               await this._playTrackViaBridge(songData, { seekSeconds: seekSec });
+              this._consecutiveErrors = 0;
               return;
             }
           } catch (recErr) {
