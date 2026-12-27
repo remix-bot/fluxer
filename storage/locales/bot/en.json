@@ -175,7 +175,7 @@
       "volume": "The new volume in percentages (e.g. `30` or `100`). If you go above 100% there might be quality loss."
     },
     "vote": {
-      "action": "The action to perform: info, check, voters",
+      "action": "The action to perform: info, check, voters, bumps",
       "type": "Resource type: server or bot"
     },
     "volumedefault": {
@@ -1172,6 +1172,17 @@
       "voteVotersAuthor": "🏆 Top Community Supporters",
       "voteAuthor": "🗳️ FluxerList Community",
       "voteFooterHint": "Check your vote status: {{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ Failed to fetch server bump status: {{error}}",
+      "bumpsAuthor": "FluxerList Server Bumps",
+      "bumpsTitle": "Bump Status",
+      "bumpsStatusLabel": "Status",
+      "bumpsReadyNow": "✅ Ready to bump now!",
+      "bumpsNextAt": "⏳ Next bump {{time}}",
+      "bumpsTotalLabel": "Total Bumps",
+      "bumpsStreakLabel": "Streak",
+      "bumpsRecentTitle": "Recent Bumps",
+      "bumpsNoneYet": "No bumps recorded yet.",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "Voting System Handbook",
       "notConfiguredTitle": "Integration Disabled",
       "noResourceIdTitle": "Resource Identifier Missing",

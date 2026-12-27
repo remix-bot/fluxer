@@ -19,8 +19,8 @@ export const command = new CommandBuilder()
   .addAliases("voters")
   .addChoiceOption(o =>
     o.setName("action")
-      .setDescription("The action to perform: info, check, voters", "options.vote.action")
-      .addChoices("info", "check", "voters")
+      .setDescription("The action to perform: info, check, voters, bumps", "options.vote.action")
+      .addChoices("info", "check", "voters", "bumps")
       .setRequired(false)
   )
   .addChoiceOption(o =>
@@ -199,7 +199,7 @@ export async function run(msg, data) {
       }
 
       const resolvedType = type || "bot";
-      const voted = await fluxerlist.hasVoted(userId);
+      const voted = await fluxerlist.hasVoted(userId, resolvedType, resourceId);
 
       const embed = new EmbedBuilder()
         .setColor(getGlobalColor())
@@ -336,6 +336,60 @@ export async function run(msg, data) {
 
       resetTimer();
       break;
+    }
+
+    case "bumps": {
+      if (!fluxerlist || !fluxerlist.enabled) return msg.reply(notConfigured(t, guildId));
+
+      const id = resourceId || fluxerlist.serverId;
+      if (!id) return msg.reply(noResourceId("server", prefix, t, guildId));
+
+      let bumpData;
+      try {
+        bumpData = await fluxerlist.getServerBumps({ id });
+      } catch (err) {
+        return msg.reply({
+          embeds: [new EmbedBuilder()
+            .setColor(ERROR_COLOR)
+            .setDescription(this.t(msg, "responses.vote.bumpsFetchFailed", { error: err.message }))]
+        });
+      }
+
+      const totalBumps = Number(bumpData?.totalBumps) || 0;
+      const streak = Number(bumpData?.streak) || 0;
+      const canBumpAtMs = bumpData?.canBumpAt ? Date.parse(bumpData.canBumpAt) : NaN;
+      const bumpStatus = Number.isFinite(canBumpAtMs)
+        ? (canBumpAtMs <= Date.now()
+            ? this.t(msg, "responses.vote.bumpsReadyNow")
+            : this.t(msg, "responses.vote.bumpsNextAt", { time: `<t:${Math.floor(canBumpAtMs / 1000)}:R>` }))
+        : "—";
+
+      const history = Array.isArray(bumpData?.history) ? bumpData.history.slice(0, 5) : [];
+      const historyLines = history.length > 0
+        ? history.map(h => {
+            const name = h?.username || (h?.fluxerId ? `<@${h.fluxerId}>` : "Unknown");
+            const ts = h?.bumpedAt ? Date.parse(h.bumpedAt) : NaN;
+            return Number.isFinite(ts)
+              ? `• **${name}** — <t:${Math.floor(ts / 1000)}:R>`
+              : `• **${name}**`;
+          })
+        : [this.t(msg, "responses.vote.bumpsNoneYet")];
+
+      const embed = new EmbedBuilder()
+        .setColor(getGlobalColor())
+        .setAuthor({ name: this.t(msg, "responses.vote.bumpsAuthor") })
+        .setTitle(this.t(msg, "responses.vote.bumpsTitle"))
+        .setDescription([
+          `**${this.t(msg, "responses.vote.bumpsStatusLabel")}:** ${bumpStatus}`,
+          `**${this.t(msg, "responses.vote.bumpsTotalLabel")}:** \`${Utils.formatNumber(totalBumps)}\``,
+          `**${this.t(msg, "responses.vote.bumpsStreakLabel")}:** \`${streak}\``,
+          ``,
+          `**${this.t(msg, "responses.vote.bumpsRecentTitle")}**`,
+          ...historyLines,
+        ].join("\n"))
+        .setFooter({ text: this.t(msg, "responses.vote.bumpsFooter", { prefix }) });
+
+      return msg.reply({ embeds: [embed] });
     }
 
     default:

@@ -178,7 +178,7 @@
       "token": "تۆکنی ڕێپێوان لە Last.fm (بۆ کرداری 'confirm' بەکاردێت)"
     },
     "vote": {
-      "action": "کردارەکەی کە دەکرێت: info، check، voters",
+      "action": "کردارەکەی کە دەکرێت: info، check، voters، bumps",
       "type": "جۆری سەرچاوە: سێرڤەر یان بوت"
     },
     "seek": {
@@ -1188,6 +1188,17 @@
       "voteVotersAuthor": "🏆 باڵاترین پاڵپشتیکاران",
       "voteAuthor": "🗳️ کۆمەڵگەی FluxerList",
       "voteFooterHint": "پشکنینی دۆخی دەنگدانت: {{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ هێنانی دۆخی بۆمپی سێرڤەر سەرکەوتوو نەبوو: {{error}}",
+      "bumpsAuthor": "بۆمپەکانی سێرڤەر لە FluxerList",
+      "bumpsTitle": "دۆخی بۆمپ (Bump)",
+      "bumpsStatusLabel": "دۆخ",
+      "bumpsReadyNow": "✅ ئێستا ئامادەیە بۆ بۆمپ!",
+      "bumpsNextAt": "⏳ بۆمپی داهاتوو {{time}}",
+      "bumpsTotalLabel": "کۆی بۆمپەکان",
+      "bumpsStreakLabel": "زنجیرە",
+      "bumpsRecentTitle": "دوایین بۆمپەکان",
+      "bumpsNoneYet": "هێشتا هیچ بۆمپێک تۆمار نەکراوە.",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "ڕێبەری سیستەمی دەنگدان",
       "notConfiguredTitle": "بەستنەوە ناچالاکە",
       "noResourceIdTitle": "ناسێنەری سەرچاوە دیار نییە",

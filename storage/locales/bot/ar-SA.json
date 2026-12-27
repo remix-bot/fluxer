@@ -178,7 +178,7 @@
       "token": "رمز المصادقة من Last.fm (يُستخدم مع إجراء 'confirm')"
     },
     "vote": {
-      "action": "الإجراء المطلوب: info، check، voters",
+      "action": "الإجراء المطلوب: info، check، voters، bumps",
       "type": "نوع المورد: سيرفر أو بوت"
     },
     "seek": {
@@ -1188,6 +1188,17 @@
       "voteVotersAuthor": "🏆 كبار الداعمين",
       "voteAuthor": "🗳️ مجتمع FluxerList",
       "voteFooterHint": "تحقق من حالة تصويتك: {{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ فشل في جلب حالة رفع السيرفر: {{error}}",
+      "bumpsAuthor": "رفعات السيرفر في FluxerList",
+      "bumpsTitle": "حالة الرفع (Bump)",
+      "bumpsStatusLabel": "الحالة",
+      "bumpsReadyNow": "✅ جاهز للرفع الآن!",
+      "bumpsNextAt": "⏳ الرفع القادم {{time}}",
+      "bumpsTotalLabel": "إجمالي الرفعات",
+      "bumpsStreakLabel": "السلسلة",
+      "bumpsRecentTitle": "أحدث الرفعات",
+      "bumpsNoneYet": "لم يتم تسجيل أي رفعات بعد.",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "دليل نظام التصويت",
       "notConfiguredTitle": "التكامل معطّل",
       "noResourceIdTitle": "معرّف المورد مفقود",

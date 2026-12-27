@@ -175,7 +175,7 @@
       "volume": "百分比新音量（例如 `30` 或 `100`）。超过 100% 可能会导致音质失真。"
     },
     "vote": {
-      "action": "要执行的操作：info, check, voters",
+      "action": "要执行的操作：info, check, voters, bumps",
       "type": "资源类型：server 或 bot"
     },
     "volumedefault": {
@@ -1172,6 +1172,17 @@
       "voteVotersAuthor": "🏆 顶尖社区支持者",
       "voteAuthor": "🗳️ FluxerList 社区",
       "voteFooterHint": "检查你的投票状态：{{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ 获取服务器顶帖（Bump）状态失败：{{error}}",
+      "bumpsAuthor": "FluxerList 服务器顶帖",
+      "bumpsTitle": "顶帖状态",
+      "bumpsStatusLabel": "状态",
+      "bumpsReadyNow": "✅ 现在可以顶帖了！",
+      "bumpsNextAt": "⏳ 下次顶帖时间 {{time}}",
+      "bumpsTotalLabel": "总顶帖数",
+      "bumpsStreakLabel": "连续天数",
+      "bumpsRecentTitle": "最近顶帖",
+      "bumpsNoneYet": "暂无顶帖记录。",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "投票系统手册",
       "notConfiguredTitle": "集成未启用",
       "noResourceIdTitle": "缺少资源标识符",

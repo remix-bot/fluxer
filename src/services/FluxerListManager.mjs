@@ -97,7 +97,9 @@ export class FluxerListManager {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (e) {
-      throw new FluxerListApiError(`FluxerList request failed: ${e?.message ?? e}`, 0);
+      const cause = e?.cause?.code ?? e?.cause?.message ?? "";
+      const detail = cause ? ` (${cause})` : "";
+      throw new FluxerListApiError(`FluxerList request failed: ${e?.message ?? e}${detail}`, 0);
     }
 
     if (res.status === 429) {
@@ -357,26 +359,32 @@ export class FluxerListManager {
   }
 
   /**
-   * Check whether a user currently has an active vote for the bot.
-   * Docs: GET /bots/{id}/check?fluxerId= — 60 requests/min, so results are
-   * cached for 60 seconds per user.
+   * Check whether a user currently has an active vote for a bot or server.
+   * Docs: GET /bots/{id}/check?fluxerId= and GET /servers/{id}/check?fluxerId=
+   * (60 requests/min, cached for 60 seconds per resource and user).
    * @async
    * @param {string} userId - The Fluxer user ID to check.
-   * @returns {Promise<boolean|null>} `true`/`false` for the vote status, or `null` when the API failed (caller decides fail-open/fail-closed).
+   * @param {"bot"|"server"} [type="bot"] - Resource type.
+   * @param {string|null} [id=null] - Resource ID/slug override.
+   * @returns {Promise<boolean|null>} `true`/`false` for the vote status, or `null` when the API failed.
    */
-  async hasVoted(userId) {
+  async hasVoted(userId, type = "bot", id = null) {
     try {
       this._assertEnabled();
-      const resourceId = this.botId;
+      const resolvedType = type === "server" ? "server" : "bot";
+      const resourceId = id || (resolvedType === "server" ? this.serverId : this.botId);
       if (!resourceId) {
-        logger.warn("[FluxerList] hasVoted called without a botId (set fluxerlist.botId or wait for auto-detect).");
+        logger.warn(`[FluxerList] hasVoted called without a ${resolvedType}Id (set fluxerlist.${resolvedType}Id in config.json).`);
         return null;
       }
-      const cacheKey = `check:${resourceId}:${userId}`;
+      const cacheKey = `check:${resolvedType}:${resourceId}:${userId}`;
       const cached = this._getCached(cacheKey);
       if (cached !== null) return cached.voted;
 
-      const data = await this._request(FLUXERLIST.ENDPOINTS.BOT_CHECK, resourceId, {
+      const endpoint = resolvedType === "server"
+        ? FLUXERLIST.ENDPOINTS.SERVER_CHECK
+        : FLUXERLIST.ENDPOINTS.BOT_CHECK;
+      const data = await this._request(endpoint, resourceId, {
         query: { fluxerId: String(userId) },
       });
       const result = { voted: data?.voted === true, votes: Number(data?.votes) || 0 };
@@ -386,6 +394,63 @@ export class FluxerListManager {
       logger.warn(`[FluxerList] Vote check failed: ${e?.message ?? e}`);
       return null;
     }
+  }
+
+  /**
+   * Check whether a user currently has an active vote for the configured server.
+   * @async
+   * @param {string} userId - The Fluxer user ID to check.
+   * @param {string|null} [id=null] - Optional server ID/slug override.
+   * @returns {Promise<boolean|null>}
+   */
+  async hasVotedServer(userId, id = null) {
+    return this.hasVoted(userId, "server", id);
+  }
+
+  /**
+   * Fetch a server's public listing data (cached for 5 minutes).
+   * @async
+   * @param {{ force?: boolean, id?: string }} [opts]
+   * @returns {Promise<object>} The server listing payload.
+   * @throws {FluxerListApiError} On HTTP errors.
+   */
+  async getServerInfo(opts = {}) {
+    this._assertEnabled();
+    const resourceId = opts.id || this.serverId;
+    if (!resourceId) {
+      throw new FluxerListApiError("No server ID available. Set fluxerlist.serverId in config.json.", 0);
+    }
+    const cacheKey = `serverInfo:${resourceId}`;
+    if (!opts.force) {
+      const cached = this._getCached(cacheKey);
+      if (cached) return cached;
+    }
+    const data = await this._request(FLUXERLIST.ENDPOINTS.SERVER_INFO, resourceId);
+    this._setCached(cacheKey, data, FLUXERLIST_LIMITS.SERVER_INFO_TTL_MS);
+    return data;
+  }
+
+  /**
+   * Fetch a server's bump status and history (cached for 60 seconds).
+   * @async
+   * @param {{ force?: boolean, id?: string }} [opts]
+   * @returns {Promise<object>} Bump status (`canBumpAt`, `streak`, `totalBumps`, `history`).
+   * @throws {FluxerListApiError} On HTTP errors.
+   */
+  async getServerBumps(opts = {}) {
+    this._assertEnabled();
+    const resourceId = opts.id || this.serverId;
+    if (!resourceId) {
+      throw new FluxerListApiError("No server ID available. Set fluxerlist.serverId in config.json.", 0);
+    }
+    const cacheKey = `serverBumps:${resourceId}`;
+    if (!opts.force) {
+      const cached = this._getCached(cacheKey);
+      if (cached) return cached;
+    }
+    const data = await this._request(FLUXERLIST.ENDPOINTS.SERVER_BUMPS, resourceId);
+    this._setCached(cacheKey, data, FLUXERLIST_LIMITS.SERVER_BUMPS_TTL_MS);
+    return data;
   }
 
   /**

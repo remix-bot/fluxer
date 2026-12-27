@@ -178,7 +178,7 @@
       "token": "Das Auth-Token von Last.fm (wird mit der Aktion 'confirm' verwendet)"
     },
     "vote": {
-      "action": "Die auszuführende Aktion: info, check, voters",
+      "action": "Die auszuführende Aktion: info, check, voters, bumps",
       "type": "Ressourcentyp: Server oder Bot"
     },
     "seek": {
@@ -1188,6 +1188,17 @@
       "voteVotersAuthor": "🏆 Top-Unterstützer",
       "voteAuthor": "🗳️ FluxerList-Community",
       "voteFooterHint": "Vote-Status prüfen: {{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ Server-Bump-Status konnte nicht abgerufen werden: {{error}}",
+      "bumpsAuthor": "FluxerList Server-Bumps",
+      "bumpsTitle": "Bump-Status",
+      "bumpsStatusLabel": "Status",
+      "bumpsReadyNow": "✅ Jetzt bereit zum Bumpen!",
+      "bumpsNextAt": "⏳ Nächster Bump {{time}}",
+      "bumpsTotalLabel": "Bumps gesamt",
+      "bumpsStreakLabel": "Serie",
+      "bumpsRecentTitle": "Letzte Bumps",
+      "bumpsNoneYet": "Noch keine Bumps aufgezeichnet.",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "Abstimmungssystem-Handbuch",
       "notConfiguredTitle": "Integration deaktiviert",
       "noResourceIdTitle": "Ressourcen-ID fehlt",

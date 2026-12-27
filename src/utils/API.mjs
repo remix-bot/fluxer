@@ -11,7 +11,7 @@ export const FLUXERLIST = {
   /** Public FluxerList website URL. @type {string} */
   SITE_URL: "https://fluxerlist.com",
 
-  /** API endpoint path templates. @type {{ SERVER_VOTERS: string, BOT_VOTERS: string, BOT_STATS: string, BOT_CHECK: string, BOT_INFO: string }} */
+  /** API endpoint path templates. @type {{ SERVER_VOTERS: string, BOT_VOTERS: string, BOT_STATS: string, BOT_CHECK: string, SERVER_CHECK: string, BOT_INFO: string, SERVER_INFO: string, SERVER_BUMPS: string, BOT_WIDGET: string, SERVER_WIDGET: string }} */
   ENDPOINTS: {
     SERVER_VOTERS: "/servers/:id/voters",
 
@@ -23,8 +23,23 @@ export const FLUXERLIST = {
     /** GET a user's vote status for a bot (query: fluxerId). */
     BOT_CHECK: "/bots/:id/check",
 
+    /** GET a user's vote status for a server (query: fluxerId). */
+    SERVER_CHECK: "/servers/:id/check",
+
     /** GET a bot's public listing data. */
     BOT_INFO: "/bots/:id",
+
+    /** GET a server's public listing data. */
+    SERVER_INFO: "/servers/:id",
+
+    /** GET a server's bump status and history. */
+    SERVER_BUMPS: "/servers/:id/bumps",
+
+    /** GET a public SVG stat badge for a bot. */
+    BOT_WIDGET: "/bots/:id/widget.svg",
+
+    /** GET a public SVG stat badge for a server. */
+    SERVER_WIDGET: "/servers/:id/widget.svg",
   },
 
   /** Accepted resource type identifiers. @type {string[]} */
@@ -87,6 +102,12 @@ export const FLUXERLIST_LIMITS = {
   /** Cache TTL for the bot's own listing info (default 20/min bucket). @type {number} */
   BOT_INFO_TTL_MS: 5 * 60 * 1000,
 
+  /** Cache TTL for server listing info. @type {number} */
+  SERVER_INFO_TTL_MS: 5 * 60 * 1000,
+
+  /** Cache TTL for server bump status and history. @type {number} */
+  SERVER_BUMPS_TTL_MS: 60 * 1000,
+
   /** Hard cap on scheduled stats intervals accepted from config, in ms. @type {number} */
   STATS_MAX_INTERVAL_MS: 6 * 60 * 60 * 1000,
 };
@@ -128,4 +149,16 @@ export function buildFluxerListUrl(endpoint, resourceId, queryParams = {}) {
 export function buildVoteLink(type, resourceId) {
   const path = type === "server" ? "servers" : "bots";
   return `${FLUXERLIST.SITE_URL}/${path}/${resourceId}`;
+}
+
+/**
+ * Build a public FluxerList SVG widget/badge URL (no API key required).
+ * @param {"server"|"bot"} type - Resource type.
+ * @param {string} resourceId - The server/bot ID or slug.
+ * @param {string} [state] - Optional badge state (e.g. "members" or "votes" for servers).
+ * @returns {string} Absolute URL to the SVG widget badge.
+ */
+export function buildWidgetBadgeUrl(type, resourceId, state) {
+  const endpoint = type === "server" ? FLUXERLIST.ENDPOINTS.SERVER_WIDGET : FLUXERLIST.ENDPOINTS.BOT_WIDGET;
+  return buildFluxerListUrl(endpoint, resourceId, state ? { state } : {});
 }

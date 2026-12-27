@@ -201,7 +201,7 @@
       "multiplier": "0.5 ile 2.0 arasında perde çarpanı (örn. 1.25). 1.0× değerine sıfırlamak için boş bırakın."
     },
     "vote": {
-      "action": "Yapılacak işlem: info, check, voters",
+      "action": "Yapılacak işlem: info, check, voters, bumps",
       "type": "Kaynak türü: sunucu veya bot"
     },
     "lyrics": {
@@ -1303,6 +1303,17 @@
       "voteVotersAuthor": "🏆 En İyi Destekçiler",
       "voteAuthor": "🗳️ FluxerList Topluluğu",
       "voteFooterHint": "Oy durumunuzu kontrol edin: {{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ Sunucu bump durumu alınamadı: {{error}}",
+      "bumpsAuthor": "FluxerList Sunucu Bump'ları",
+      "bumpsTitle": "Bump Durumu",
+      "bumpsStatusLabel": "Durum",
+      "bumpsReadyNow": "✅ Şimdi bump yapmaya hazır!",
+      "bumpsNextAt": "⏳ Sonraki bump {{time}}",
+      "bumpsTotalLabel": "Toplam Bump",
+      "bumpsStreakLabel": "Seri",
+      "bumpsRecentTitle": "Son Bump'lar",
+      "bumpsNoneYet": "Henüz bump kaydedilmedi.",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "Oy Sistemi Rehberi",
       "notConfiguredTitle": "Entegrasyon Devre Dışı",
       "noResourceIdTitle": "Kaynak Tanımlayıcısı Eksik",

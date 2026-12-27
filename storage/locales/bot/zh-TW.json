@@ -175,7 +175,7 @@
       "volume": "百分比新音量（例如 `30` 或 `100`）。超過 100% 可能會導致音質失真。"
     },
     "vote": {
-      "action": "要執行的操作：info, check, voters",
+      "action": "要執行的操作：info, check, voters, bumps",
       "type": "資源類型：server 或 bot"
     },
     "volumedefault": {
@@ -1172,6 +1172,17 @@
       "voteVotersAuthor": "🏆 頂尖社群支援者",
       "voteAuthor": "🗳️ FluxerList 社群",
       "voteFooterHint": "檢查你的投票狀態：{{prefix}}vote check • {{prefix}}voters",
+      "bumpsFetchFailed": "❌ 取得伺服器頂貼（Bump）狀態失敗：{{error}}",
+      "bumpsAuthor": "FluxerList 伺服器頂貼",
+      "bumpsTitle": "頂貼狀態",
+      "bumpsStatusLabel": "狀態",
+      "bumpsReadyNow": "✅ 現在可以頂貼了！",
+      "bumpsNextAt": "⏳ 下次頂貼時間 {{time}}",
+      "bumpsTotalLabel": "總頂貼數",
+      "bumpsStreakLabel": "連續天數",
+      "bumpsRecentTitle": "最近頂貼",
+      "bumpsNoneYet": "尚無頂貼紀錄。",
+      "bumpsFooter": "FluxerList • {{prefix}}vote info server",
       "defaultTitle": "投票系統手冊",
       "notConfiguredTitle": "整合未啟用",
       "noResourceIdTitle": "缺少資源識別碼",
