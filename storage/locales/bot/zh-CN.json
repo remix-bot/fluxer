@@ -420,6 +420,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ 本机器人未配置 Last.fm 集成。请让机器人所有者在配置中添加 Last.fm API Key。",
+      "disabledAuthor": "Last.fm 集成",
+      "disabledTitle": "Last.fm 当前不可用",
+      "disabledDesc": "由于 Last.fm API 现已要求付费的 **Last.fm Pro** 订阅，Last.fm 集成已被停用。\n\n因此，`lastfm` 命令、Scrobble 记录以及 `lf:` 播放功能目前均不可用。Remix 的其余功能 — 音乐播放、歌单、收藏和 Wrapped — 仍可正常使用。",
+      "disabledFooter": "Remix Music • 服务通知",
       "notLinked": "❌ 你尚未绑定 Last.fm 账号。使用 `{{prefix}}lastfm link` 开始绑定。",
       "linked": "✅ 已成功绑定 Last.fm 账号 **[{{username}}](https://last.fm/user/{{username}})**！即时记录（Scrobble）默认已开启。",
       "alreadyLinked": "✅ 你已经绑定了账号 **{{username}}**！使用 `{{prefix}}lastfm unlink` 解除绑定，或使用 `{{prefix}}lastfm scrobble` 切换记录状态。",

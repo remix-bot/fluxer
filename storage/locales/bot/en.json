@@ -420,6 +420,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ Last.fm integration is not configured on this bot. Ask the bot owner to add a Last.fm API key to the config.",
+      "disabledAuthor": "Last.fm Integration",
+      "disabledTitle": "Last.fm is Currently Unavailable",
+      "disabledDesc": "Last.fm integration has been disabled because the Last.fm API now requires a paid **Last.fm Pro** subscription.\n\nAs a result, `lastfm` commands, scrobbling, and `lf:` playback are unavailable. Your existing Remix features — music playback, playlists, favorites, and Wrapped — remain fully active.",
+      "disabledFooter": "Remix Music • Service Notice",
       "notLinked": "❌ You don't have a Last.fm account linked. Use `{{prefix}}lastfm link` to get started.",
       "linked": "✅ Last.fm account **[{{username}}](https://last.fm/user/{{username}})** linked! Scrobbling is enabled by default.",
       "alreadyLinked": "✅ You already have **{{username}}** linked! Use `{{prefix}}lastfm unlink` to disconnect, or `{{prefix}}lastfm scrobble` to toggle scrobbling.",

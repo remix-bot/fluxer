@@ -20,6 +20,16 @@ export const VALID_PERIODS = ["7day", "1month", "3month", "6month", "12month", "
  * @returns {{ embeds: EmbedBuilder[] }} Error embed payload.
  */
 export function notConfigured(ctx, msg) {
+  if (ctx?.lastfm?.disabledByConfig) {
+    return {
+      embeds: [new EmbedBuilder()
+        .setColor(getGlobalColor())
+        .setAuthor({ name: ctx.t(msg, "responses.lastfm.disabledAuthor") })
+        .setTitle(ctx.t(msg, "responses.lastfm.disabledTitle"))
+        .setDescription(ctx.t(msg, "responses.lastfm.disabledDesc"))
+        .setFooter({ text: ctx.t(msg, "responses.lastfm.disabledFooter") })]
+    };
+  }
   return {
     embeds: [new EmbedBuilder()
       .setColor(ERROR_COLOR)

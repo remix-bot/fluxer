@@ -417,6 +417,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ Last.fm entegrasyonu bu botta yapılandırılmamış. Bot sahibinden yapılandırmayı isteyin.",
+      "disabledAuthor": "Last.fm Entegrasyonu",
+      "disabledTitle": "Last.fm Şu Anda Kullanılamıyor",
+      "disabledDesc": "Last.fm API'si artık ücretli bir **Last.fm Pro** aboneliği gerektirdiği için Last.fm entegrasyonu devre dışı bırakıldı.\n\nBu nedenle `lastfm` komutları, scrobble işlemi ve `lf:` ile oynatma kullanılamıyor. Müzik çalma, çalma listeleri, favoriler ve Wrapped gibi diğer tüm Remix özellikleri normal şekilde çalışmaya devam etmektedir.",
+      "disabledFooter": "Remix Music • Hizmet Bildirimi",
       "notLinked": "❌ Bağlı bir Last.fm hesabınız yok. Başlamak için `{{prefix}}lastfm link` kullanın.",
       "linked": "✅ Last.fm hesabı **[{{username}}](https://last.fm/user/{{username}})** bağlandı! Scrobbling varsayılan olarak etkindir.",
       "alreadyLinked": "✅ Zaten **{{username}}** bağlı! Bağlantıyı kesmek için `{{prefix}}lastfm unlink` veya scrobbling'i açıp kapatmak için `{{prefix}}lastfm scrobble` kullanın.",

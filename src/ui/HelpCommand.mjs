@@ -57,6 +57,7 @@ function _helpBuildCategoryPages(tab, allCmds, prefix, guildId, commandHandler) 
   const cmds = allCmds
       .filter(cmd => {
         if (cmd.requirements?.some(r => r.ownerOnly)) return false;
+        if (cmd.name === "lastfm" && !commandHandler.client?._remix?.lastfm?.enabled) return false;
         return tab.categories?.includes(cmd.category ?? "default");
       })
       .sort((a, b) => a.name.localeCompare(b.name));

@@ -29,7 +29,14 @@ export class LastFmManager {
   constructor(config, mysqlConfig) {
     this.apiKey    = config?.apiKey ?? "";
     this.apiSecret = config?.apiSecret ?? "";
-    this.enabled   = config?.enabled !== false && !!(this.apiKey && this.apiSecret);
+    const envRaw = typeof process.env.LASTFM_ENABLED === "string"
+      ? process.env.LASTFM_ENABLED.trim().toLowerCase()
+      : "";
+    const envDisabled = envRaw === "false" || envRaw === "0" || envRaw === "off" || envRaw === "no";
+    const envEnabled = envRaw === "true" || envRaw === "1" || envRaw === "on" || envRaw === "yes";
+    const configEnabled = envDisabled ? false : (envEnabled ? true : config?.enabled !== false);
+    this.disabledByConfig = envDisabled || config?.enabled === false;
+    this.enabled   = configEnabled && !!(this.apiKey && this.apiSecret);
     this.scrobbleThreshold = config?.scrobbleThreshold ?? 0.5;
     this.scrobbleMinMs     = config?.scrobbleMinMs ?? 240_000;
 
@@ -47,7 +54,9 @@ export class LastFmManager {
     this._totalScrobblesInflight = null;
 
     if (!this.enabled) {
-      if (config?.enabled === false) {
+      if (envDisabled) {
+        logger.settings("[LastFm] Disabled — LASTFM_ENABLED is set to false.");
+      } else if (config?.enabled === false) {
         logger.settings("[LastFm] Disabled — \"enabled\" is set to false in config.");
       } else {
         logger.settings("[LastFm] Disabled — apiKey or apiSecret missing in config.");
@@ -60,8 +69,9 @@ export class LastFmManager {
     const changed = this.botId !== id;
     this.botId = id;
     if (changed) {
-      await this._ensureBotIdColumn();
       this._userCache.clear();
+      if (!this.enabled) return;
+      await this._ensureBotIdColumn();
     }
   }
 

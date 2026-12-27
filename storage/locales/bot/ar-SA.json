@@ -938,6 +938,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ تكامل Last.fm غير مُعدّ على هذا البوت. اطلب من مالك البوت إضافة مفتاح Last.fm API إلى الإعدادات.",
+      "disabledAuthor": "تكامل Last.fm",
+      "disabledTitle": "خدمة Last.fm غير متاحة حاليًا",
+      "disabledDesc": "تم تعطيل تكامل Last.fm لأن واجهة برمجة التطبيقات (API) الخاصة بـ Last.fm أصبحت تتطلب اشتراك **Last.fm Pro** مدفوعًا.\n\nونتيجةً لذلك، فإن أوامر `lastfm` وخدمة السكروبلينج والتشغيل عبر `lf:` غير متاحة حاليًا. جميع ميزات Remix الأخرى — تشغيل الموسيقى وقوائم التشغيل والمفضلة وWrapped — لا تزال تعمل بشكل طبيعي.",
+      "disabledFooter": "Remix Music • إشعار خدمة",
       "notLinked": "❌ ليس لديك حساب Last.fm مرتبط. استخدم `{{prefix}}lastfm link` للبدء.",
       "linked": "✅ تم ربط حساب Last.fm **[{{username}}](https://last.fm/user/{{username}})**! السكرابل مفعّل بشكل افتراضي.",
       "alreadyLinked": "✅ لديك بالفعل **{{username}}** مرتبط! استخدم `{{prefix}}lastfm unlink` لفصل الاتصال، أو `{{prefix}}lastfm scrobble` لتبديل السكرابل.",

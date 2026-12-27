@@ -19,6 +19,7 @@
     "requestTimeout": 60000
   },
   "lastfm": {
+    "enabled": false,
     "apiKey": "",
     "apiSecret": "",
     "scrobbleThreshold": 0.5,

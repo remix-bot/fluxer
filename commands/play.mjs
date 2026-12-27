@@ -10,6 +10,7 @@ import { getGlobalColor } from "../src/ui/index.mjs";
 import { logger } from "../src/core/Logger.mjs";
 import { PROVIDER_CHOICES, parseInlineProvider } from "../src/music/providers.mjs";
 import { playLastFmCategory } from "./lastfm.mjs";
+import { notConfigured as lastfmUnavailable } from "./lastfm/shared.mjs";
 import { parseLastFmUrl, isLastFmUrl } from "../src/services/lastfm/LastFmManager.mjs";
 import { ERROR_COLOR } from "../src/utils/UI.mjs";
 import {
@@ -357,6 +358,7 @@ export async function run(message, data) {
   }
 
   if (provider === "lastfm" || provider === "lf") {
+    if (!this.lastfm || !this.lastfm.enabled) return message.reply(lastfmUnavailable(this, message));
     const parsed = parseLastFmSubProvider(query);
     const lowerQuery = parsed.category;
     const resolveProvider = parsed.resolveProvider;

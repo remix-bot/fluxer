@@ -420,6 +420,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ 本機器人未設定 Last.fm 整合。請讓機器人擁有者在設定檔中新增 Last.fm API Key。",
+      "disabledAuthor": "Last.fm 整合",
+      "disabledTitle": "Last.fm 目前無法使用",
+      "disabledDesc": "由於 Last.fm API 現已要求付費的 **Last.fm Pro** 訂閱，Last.fm 整合已被停用。\n\n因此，`lastfm` 指令、Scrobble 紀錄以及 `lf:` 播放功能目前皆無法使用。Remix 的其餘功能 — 音樂播放、播放清單、最愛與 Wrapped — 仍可正常運作。",
+      "disabledFooter": "Remix Music • 服務通知",
       "notLinked": "❌ 你尚未綁定 Last.fm 帳號。使用 `{{prefix}}lastfm link` 開始綁定。",
       "linked": "✅ 已成功綁定 Last.fm 帳號 **[{{username}}](https://last.fm/user/{{username}})**！即時記錄（Scrobble）預設已開啟。",
       "alreadyLinked": "✅ 你已經綁定了帳號 **{{username}}**！使用 `{{prefix}}lastfm unlink` 解除綁定，或使用 `{{prefix}}lastfm scrobble` 切換記錄狀態。",

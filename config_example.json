@@ -125,8 +125,8 @@
     "secret": "a shared secret string the dashboard frontend sends with every RPC call; blocks unauthenticated callers from impersonating users or controlling playback"
   },
   "lastfm": {
-    "Comment": "Last.fm integration: auto-scrobble songs, play loved/top/recent tracks. Register at https://www.last.fm/api/account/create",
-    "enabled": true,
+    "Comment": "Last.fm integration: auto-scrobble songs, play loved/top/recent tracks. Set enabled=false (or env LASTFM_ENABLED=false) to completely disable Last.fm (e.g. if your API key lacks Last.fm Pro). Register at https://www.last.fm/api/account/create",
+    "enabled": false,
     "apiKey": "your_lastfm_api_key",
     "apiSecret": "your_lastfm_api_secret",
     "scrobbleThreshold": 0.5,

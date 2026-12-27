@@ -65,7 +65,8 @@ export class HelpHandler {
    */
   userCommands(cmds) {
     return (cmds || this.commands.commands).filter(c =>
-        c.requirements.findIndex(r => r.ownerOnly) === -1
+        c.requirements.findIndex(r => r.ownerOnly) === -1 &&
+        !(c.name === "lastfm" && !this.commands.client?._remix?.lastfm?.enabled)
     );
   }
 

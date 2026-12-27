@@ -938,6 +938,10 @@
     },
     "lastfm": {
       "notConfigured": "❌ تەواوکاری Last.fm لەسەر ئەم بوتە ڕێکنەخراوە. لە خاوەنی بوتەکە بخۆشتن کلیلی Last.fm API زیاد بکات.",
+      "disabledAuthor": "تەواوکاری Last.fm",
+      "disabledTitle": "خزمەتگوزاری Last.fm لە ئێستادا بەردەست نییە",
+      "disabledDesc": "تەواوکاری Last.fm ناچالاک کراوە چونکە APIـی Last.fm ئێستا پێویستی بە بەشداریکردنی پارەدراوی **Last.fm Pro** هەیە.\n\nلە ئەنجامدا فەرمانەکانی `lastfm`، سکروبلکردن و لێدان بە `lf:` بەردەست نین. تایبەتمەندییەکانی تری Remix — لێدانی مۆسیقا، لیستی لێدان، دڵخوازەکان و Wrapped — بە تەواوی چالاکن.",
+      "disabledFooter": "Remix Music • ئاگاداری خزمەتگوزاری",
       "notLinked": "❌ هەژمارێکی Last.fm بەستراوەتەوەت نییە. بۆ دەستپێکردن `{{prefix}}lastfm link` بەکاربهێنە.",
       "linked": "✅ هەژماری Last.fm **[{{username}}](https://last.fm/user/{{username}})** بەسترایەوە! Scrobbling بە بنەڕەتی چالاکە.",
       "alreadyLinked": "✅ پێشتر **{{username}}** بەستراوەتەوە! بۆ هەڵوەشاندنەوە `{{prefix}}lastfm unlink` بەکاربهێنە، یان بۆ گۆڕینی scrobbling `{{prefix}}lastfm scrobble`.",
