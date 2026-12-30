@@ -110,7 +110,8 @@
     "wrapped": "產生社群音樂回顧和收聽統計資料。",
     "mywrapped": "查看您的個人音樂回顧、最愛曲目和伺服器 DJ 排名。",
     "fav": "收藏您喜愛的音樂並在語音頻道中播放。",
-    "playlist": "儲存目前佇列或管理您的個人自訂播放清單。"
+    "playlist": "儲存目前佇列或管理您的個人自訂播放清單。",
+    "whoknows": "查看 Remix 統計中的聽眾排行、歌手皇冠、熱門歌手、DJ 排行榜和最近播放。"
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "子指令與參數：save、play、list、show、add、remove、delete。"
+    },
+    "whoknows": {
+      "query": "歌手/歌曲名，或子指令：track、crowns、artists、dj、recent。"
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 已從 **{{source}}** 儲存 **{{count}} 首曲目** 到播放清單 **{{name}}**！隨時使用 `{{prefix}}playlist play {{name}}` 播放。",
       "noTracksFromSource": "未能從該連結找到或載入可播放的曲目。",
       "tracksAdded": "已將 **{{addedCount}} 首曲目** 新增到播放清單 **{{name}}**！（總計：{{count}} 首曲目）"
+    },
+    "whoknows": {
+      "artistAuthor": "誰最常聽（歌手）",
+      "trackAuthor": "誰最常聽（歌曲）",
+      "crownsAuthor": "伺服器歌手皇冠",
+      "crownsTitle": "皇冠排行榜",
+      "artistsAuthor": "熱門歌手",
+      "artistsGlobalAuthor": "全球熱門歌手",
+      "artistsTitle": "播放最多的歌手",
+      "djAuthor": "最佳聽眾",
+      "djTitle": "伺服器 DJ 排行榜",
+      "recentAuthor": "最近播放",
+      "recentTitle": "收聽紀錄",
+      "noQuery": "請輸入歌手/歌曲名，或在播放音樂時使用 `{{prefix}}wk`。",
+      "noMatches": "此伺服器尚無 **{{query}}** 的收聽紀錄。",
+      "totalFooter": "伺服器總播放數：{{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "Remix 統計 • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

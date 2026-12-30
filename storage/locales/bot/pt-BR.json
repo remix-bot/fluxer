@@ -110,7 +110,8 @@
     "wrapped": "Gere uma retrospectiva musical e estatísticas da comunidade.",
     "mywrapped": "Veja sua retrospectiva musical pessoal, melhores faixas e classificação de DJ no servidor.",
     "fav": "Salve suas músicas favoritas e reproduza-as em canais de voz.",
-    "playlist": "Salve a fila atual ou gerencie suas playlists personalizadas."
+    "playlist": "Salve a fila atual ou gerencie suas playlists personalizadas.",
+    "whoknows": "Veja os maiores ouvintes, coroas de artistas, top artistas, ranking de DJs ou músicas recentes das estatísticas do Remix."
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "Subcomando e argumentos: save, play, list, show, add, remove, delete."
+    },
+    "whoknows": {
+      "query": "Nome do artista/música ou subcomando: track, crowns, artists, dj, recent."
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 Salvou **{{count}} faixa(s)** de **{{source}}** na playlist **{{name}}**! Toque a qualquer momento com `{{prefix}}playlist play {{name}}`.",
       "noTracksFromSource": "Não foi possível encontrar ou carregar faixas reproduzíveis desse link.",
       "tracksAdded": "Adicionou **{{addedCount}} faixa(s)** à playlist **{{name}}**! (Total: {{count}} faixas)"
+    },
+    "whoknows": {
+      "artistAuthor": "Quem Conhece (Artista)",
+      "trackAuthor": "Quem Conhece (Música)",
+      "crownsAuthor": "Coroas de Artistas do Servidor",
+      "crownsTitle": "Ranking de Coroas",
+      "artistsAuthor": "Top Artistas",
+      "artistsGlobalAuthor": "Top Artistas Globais",
+      "artistsTitle": "Artistas Mais Tocados",
+      "djAuthor": "Maiores Ouvintes",
+      "djTitle": "Ranking de DJs do Servidor",
+      "recentAuthor": "Tocadas Recentemente",
+      "recentTitle": "Histórico de Audição",
+      "noQuery": "Informe um artista/música ou comece a tocar algo e use `{{prefix}}wk`.",
+      "noMatches": "Nenhum histórico encontrado para **{{query}}** neste servidor ainda.",
+      "totalFooter": "Total no servidor: {{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "Estatísticas Remix • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

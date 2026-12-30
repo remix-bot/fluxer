@@ -110,7 +110,8 @@
     "wrapped": "Erstelle einen Community-Musikrückblick und Hörstatistiken.",
     "mywrapped": "Sieh dir deinen persönlichen Musik-Rückblick, Top-Tracks und Server-DJ-Rang an.",
     "fav": "Lieblingslieder speichern und in Sprachkanälen abspielen.",
-    "playlist": "Aktuelle Warteschlange speichern oder eigene Playlists verwalten."
+    "playlist": "Aktuelle Warteschlange speichern oder eigene Playlists verwalten.",
+    "whoknows": "Zeige Top-Hörer, Künstler-Kronen, Top-Künstler, DJ-Rangliste oder kürzlich Gespieltes aus Remix-Statistiken."
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "Unterbefehl und Argumente: save, play, list, show, add, remove, delete."
+    },
+    "whoknows": {
+      "query": "Künstler-/Songname oder Unterbefehl: track, crowns, artists, dj, recent."
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 **{{count}} Titel** von **{{source}}** in Playlist **{{name}}** gespeichert! Spiele sie jederzeit mit `{{prefix}}playlist play {{name}}`.",
       "noTracksFromSource": "Unter diesem Link konnten keine abspielbaren Titel gefunden oder geladen werden.",
       "tracksAdded": "**{{addedCount}} Titel** zu Playlist **{{name}}** hinzugefügt! (Insgesamt: {{count}} Titel)"
+    },
+    "whoknows": {
+      "artistAuthor": "Wer kennt (Künstler)",
+      "trackAuthor": "Wer kennt (Titel)",
+      "crownsAuthor": "Server-Künstler-Kronen",
+      "crownsTitle": "Kronen-Rangliste",
+      "artistsAuthor": "Top-Künstler",
+      "artistsGlobalAuthor": "Globale Top-Künstler",
+      "artistsTitle": "Meistgespielte Künstler",
+      "djAuthor": "Top-Hörer",
+      "djTitle": "Server-DJ-Rangliste",
+      "recentAuthor": "Zuletzt gespielt",
+      "recentTitle": "Hörverlauf",
+      "noQuery": "Gib einen Künstler-/Songnamen an oder starte die Wiedergabe und nutze `{{prefix}}wk`.",
+      "noMatches": "Noch kein Hörverlauf für **{{query}}** auf diesem Server gefunden.",
+      "totalFooter": "Gesamte Server-Wiedergaben: {{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "Remix-Statistiken • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

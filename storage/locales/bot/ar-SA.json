@@ -110,7 +110,8 @@
     "wrapped": "إنشاء ملخص موسيقى المجتمع وإحصائيات الاستماع.",
     "mywrapped": "عرض ملخص الموسيقى الشخصي الخاص بك، وأفضل أغانيك، ورتبتك كـ DJ في السيرفر.",
     "fav": "حفظ المسارات المفضلة وتشغيلها في القنوات الصوتية.",
-    "playlist": "حفظ قائمة الانتظار الحالية أو إدارة قوائم التشغيل المخصصة."
+    "playlist": "حفظ قائمة الانتظار الحالية أو إدارة قوائم التشغيل المخصصة.",
+    "whoknows": "عرض أكثر المستمعين وتيجان الفنانين وأفضل الفنانين ولوحة صدارة الـ DJ وأحدث الأغاني من إحصائيات Remix."
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "أمر فرعي ومعاملات: save، play، list، show، add، remove، delete."
+    },
+    "whoknows": {
+      "query": "اسم الفنان/الأغنية أو أمر فرعي: track، crowns، artists، dj، recent."
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 تم حفظ **{{count}} مسار(ات)** من **{{source}}** في قائمة **{{name}}**! شغّلها في أي وقت باستخدام `{{prefix}}playlist play {{name}}`.",
       "noTracksFromSource": "تعذر العثور على أي مسارات قابلة للتشغيل من هذا الرابط.",
       "tracksAdded": "تمت إضافة **{{addedCount}} مسار(ات)** إلى قائمة **{{name}}**! (الإجمالي: {{count}} مسار)"
+    },
+    "whoknows": {
+      "artistAuthor": "من يعرف (فنان)",
+      "trackAuthor": "من يعرف (أغنية)",
+      "crownsAuthor": "تيجان الفنانين في السيرفر",
+      "crownsTitle": "لوحة صدارة التيجان",
+      "artistsAuthor": "أفضل الفنانين",
+      "artistsGlobalAuthor": "أفضل الفنانين عالميًا",
+      "artistsTitle": "الفنانون الأكثر تشغيلًا",
+      "djAuthor": "أكثر المستمعين",
+      "djTitle": "لوحة صدارة الـ DJ في السيرفر",
+      "recentAuthor": "تم تشغيله مؤخرًا",
+      "recentTitle": "سجل الاستماع",
+      "noQuery": "أدخل اسم فنان أو أغنية، أو شغّل موسيقى واستخدم `{{prefix}}wk`.",
+      "noMatches": "لا يوجد سجل استماع لـ **{{query}}** في هذا السيرفر بعد.",
+      "totalFooter": "إجمالي التشغيل في السيرفر: {{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "إحصائيات Remix • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

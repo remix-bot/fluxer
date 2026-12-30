@@ -6,6 +6,7 @@
 import { CommandBuilder } from "../src/commands/index.mjs";
 import { EmbedBuilder } from "@fluxerjs/core";
 import { logger } from "../src/core/Logger.mjs";
+import { GuildStats } from "../src/music/GuildStats.mjs";
 
 /** @type {CommandBuilder} @description Command definition for the autoplay command. */
 export const command = new CommandBuilder()
@@ -486,9 +487,26 @@ export async function pickAutoplayTrack(p, ctx, lastTrack) {
     return null;
   };
 
+  /* Native co-play history strategy replacing Last.fm similar tracks */
+  const tryHistoryCoPlay = async () => {
+    if (!seedName && !seedArtist) return null;
+    try {
+      const similar = await GuildStats.getSimilarTracksFromHistory(p?._guildId ?? "", seedName, seedArtist, 12);
+      const picks = shuffle(similar).slice(0, 4);
+      for (const pick of picks) {
+        const track = await searchAccepted(
+          p, `${pick.title} ${pick.artist}`.trim(),
+          async (t) => await genreOk(t),
+        );
+        if (track) return track;
+      }
+    } catch (e) { logger.warn("[Autoplay] History co-play strategy failed:", e?.message); }
+    return null;
+  };
+
   const order = lf
-    ? [tryLastfmSimilar, tryLastfmArtists, trySameArtist, tryMix, tryFallback]
-    : [tryMix, trySameArtist, tryFallback];
+    ? [tryLastfmSimilar, tryLastfmArtists, tryHistoryCoPlay, trySameArtist, tryMix, tryFallback]
+    : [tryHistoryCoPlay, tryMix, trySameArtist, tryFallback];
 
   for (const strat of order) {
     const track = await strat();

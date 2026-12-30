@@ -110,7 +110,8 @@
     "wrapped": "Generate a community music recap and listening statistics.",
     "mywrapped": "View your personal music listening recap, top tracks, and server DJ rank.",
     "fav": "Bookmark your favorite tracks and load them into voice channels.",
-    "playlist": "Save the current queue or manage your personal custom playlists."
+    "playlist": "Save the current queue or manage your personal custom playlists.",
+    "whoknows": "See top listeners, artist crowns, top artists, DJ leaderboard, or recent plays from Remix stats."
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "Subcommand and arguments: save, play, list, show, add, remove, delete."
+    },
+    "whoknows": {
+      "query": "Artist/song name, or subcommand: track, crowns, artists, dj, recent."
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 Saved **{{count}} track(s)** from **{{source}}** to playlist **{{name}}**! Play it anytime with `{{prefix}}playlist play {{name}}`.",
       "noTracksFromSource": "Could not find or load any playable tracks from that link.",
       "tracksAdded": "Added **{{addedCount}} track(s)** to playlist **{{name}}**! (Total: {{count}} tracks)"
+    },
+    "whoknows": {
+      "artistAuthor": "Who Knows (Artist)",
+      "trackAuthor": "Who Knows (Track)",
+      "crownsAuthor": "Server Artist Crowns",
+      "crownsTitle": "Crown Leaderboard",
+      "artistsAuthor": "Top Artists",
+      "artistsGlobalAuthor": "Global Top Artists",
+      "artistsTitle": "Most Played Artists",
+      "djAuthor": "Top Listeners",
+      "djTitle": "Server DJ Leaderboard",
+      "recentAuthor": "Recently Played",
+      "recentTitle": "Listening History",
+      "noQuery": "Provide an artist/song name, or start playing music and run `{{prefix}}wk`.",
+      "noMatches": "No listening history found for **{{query}}** in this server yet.",
+      "totalFooter": "Total server plays: {{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "Remix Stats • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

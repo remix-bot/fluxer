@@ -110,7 +110,8 @@
     "wrapped": "Bir topluluk müzik özeti ve dinleme istatistikleri oluşturun.",
     "mywrapped": "Kişisel müzik özetinizi, en çok dinlenen parçalarınızı ve sunucu DJ sıralamanızı görüntüleyin.",
     "fav": "Favori parçalarınızı kaydedin ve ses kanallarına yükleyin.",
-    "playlist": "Mevcut sırayı kaydedin veya kişisel çalma listelerinizi yönetin."
+    "playlist": "Mevcut sırayı kaydedin veya kişisel çalma listelerinizi yönetin.",
+    "whoknows": "Remix istatistiklerinden en çok dinleyenleri, sanatçı taçlarını, en iyi sanatçıları, DJ sıralamasını veya son çalınanları görün."
   },
   "options": {
     "debug": {
@@ -225,6 +226,9 @@
     },
     "playlist": {
       "args": "Alt komut ve bağımsız değişkenler: save, play, list, show, add, remove, delete."
+    },
+    "whoknows": {
+      "query": "Sanatçı/şarkı adı veya alt komut: track, crowns, artists, dj, recent."
     }
   },
   "pagination": {
@@ -1516,6 +1520,23 @@
       "savedFromSource": "💾 **{{source}}** kaynağından **{{count}} parça** **{{name}}** çalma listesine kaydedildi! `{{prefix}}playlist play {{name}}` ile istediğiniz zaman oynatın.",
       "noTracksFromSource": "Bu bağlantıdan çalınabilir hiçbir parça bulunamadı veya yüklenemedi.",
       "tracksAdded": "**{{name}}** çalma listesine **{{addedCount}} parça** eklendi! (Toplam: {{count}} parça)"
+    },
+    "whoknows": {
+      "artistAuthor": "Kim Biliyor (Sanatçı)",
+      "trackAuthor": "Kim Biliyor (Şarkı)",
+      "crownsAuthor": "Sunucu Sanatçı Taçları",
+      "crownsTitle": "Taç Sıralaması",
+      "artistsAuthor": "En İyi Sanatçılar",
+      "artistsGlobalAuthor": "Küresel En İyi Sanatçılar",
+      "artistsTitle": "En Çok Çalınan Sanatçılar",
+      "djAuthor": "En Çok Dinleyenler",
+      "djTitle": "Sunucu DJ Sıralaması",
+      "recentAuthor": "Son Çalınanlar",
+      "recentTitle": "Dinleme Geçmişi",
+      "noQuery": "Bir sanatçı/şarkı adı yazın veya müzik başlatıp `{{prefix}}wk` kullanın.",
+      "noMatches": "Bu sunucuda **{{query}}** için henüz dinleme geçmişi bulunamadı.",
+      "totalFooter": "Toplam sunucu oynatma: {{total}} • {{prefix}}wk • {{prefix}}crowns • {{prefix}}recent",
+      "footer": "Remix İstatistikleri • {{prefix}}wk • {{prefix}}crowns • {{prefix}}topartists • {{prefix}}djlb • {{prefix}}recent"
     }
   }
 }

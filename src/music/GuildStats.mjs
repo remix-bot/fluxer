@@ -94,6 +94,12 @@ class GuildStatsManager {
       try {
         await this._pool.execute("CREATE INDEX `idx_user_time` ON `guild_track_stats` (`user_id`, `played_at`);");
       } catch (_) {}
+      try {
+        await this._pool.execute("CREATE INDEX `idx_guild_artist` ON `guild_track_stats` (`guild_id`, `artist`(64));");
+      } catch (_) {}
+      try {
+        await this._pool.execute("CREATE INDEX `idx_guild_title` ON `guild_track_stats` (`guild_id`, `title`(64));");
+      } catch (_) {}
     } catch (e) {
       logger.warn("[GuildStats] Failed to initialize MySQL tables:", e?.message);
     }
@@ -752,7 +758,18 @@ class GuildStatsManager {
             }
           }
           const sortedArtists = Object.entries(artistMap).sort((a, b) => b[1] - a[1]);
-          const topArtist = sortedArtists.length > 0 ? { name: sortedArtists[0][0], count: sortedArtists[0][1] } : null;
+          let topArtist = sortedArtists.length > 0 ? { name: sortedArtists[0][0], count: sortedArtists[0][1] } : null;
+
+          /* Compute true top artist across all user plays instead of only the top 5 tracks */
+          try {
+            const topArtistSql = effectiveGlobal
+              ? "SELECT `artist`, COUNT(*) as count FROM `guild_track_stats` WHERE `user_id` = ? AND `artist` != 'Unknown Artist' AND `artist` != '' GROUP BY `artist` ORDER BY count DESC LIMIT 1;"
+              : "SELECT `artist`, COUNT(*) as count FROM `guild_track_stats` WHERE `guild_id` = ? AND `user_id` = ? AND `artist` != 'Unknown Artist' AND `artist` != '' GROUP BY `artist` ORDER BY count DESC LIMIT 1;";
+            const [taRows] = await this._pool.execute(topArtistSql, effectiveGlobal ? [userId] : [guildId, userId]);
+            if (taRows?.[0]?.artist) {
+              topArtist = { name: taRows[0].artist, count: Number(taRows[0].count) || 0 };
+            }
+          } catch (_) {}
 
           const lbSql = effectiveGlobal
             ? "SELECT `user_id`, COUNT(*) as plays FROM `guild_track_stats` WHERE `user_id` IS NOT NULL AND `user_id` != 'system' GROUP BY `user_id` ORDER BY plays DESC;"
@@ -855,6 +872,480 @@ class GuildStatsManager {
       totalDjs,
       isGlobalFallback,
     };
+  }
+
+  /**
+   * Build a SQL time-window clause for guild_track_stats.
+   * @private
+   * @param {string} timeframe
+   * @returns {string}
+   */
+  _timeframeClause(timeframe) {
+    if (timeframe === "day") return "AND `played_at` >= DATE_SUB(NOW(), INTERVAL 24 HOUR)";
+    if (timeframe === "week") return "AND `played_at` >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+    if (timeframe === "month") return "AND `played_at` >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+    if (timeframe === "year") return "AND `played_at` >= DATE_SUB(NOW(), INTERVAL 365 DAY)";
+    return "";
+  }
+
+  /**
+   * Build a millisecond cutoff timestamp for in-memory fallbacks.
+   * @private
+   * @param {string} timeframe
+   * @returns {number}
+   */
+  _timeframeCutoffMs(timeframe) {
+    const now = Date.now();
+    if (timeframe === "day") return now - 86_400_000;
+    if (timeframe === "week") return now - 7 * 86_400_000;
+    if (timeframe === "month") return now - 30 * 86_400_000;
+    if (timeframe === "year") return now - 365 * 86_400_000;
+    return 0;
+  }
+
+  /**
+   * Rank listeners in a guild for a given artist (native Last.fm WhoKnows replacement).
+   * @param {string} guildId
+   * @param {string} artistQuery
+   * @param {number} [limit=10]
+   * @returns {Promise<{ artist: string, totalPlays: number, listeners: Array<{ userId: string, count: number }> }|null>}
+   */
+  async getWhoKnowsArtist(guildId, artistQuery, limit = 10) {
+    const q = String(artistQuery ?? "").trim();
+    if (!guildId || !q) return null;
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+    const qLower = q.toLowerCase();
+
+    if (this._pool) {
+      try {
+        let canonicalArtist = null;
+        const [exactRows] = await this._pool.execute(
+          "SELECT `artist`, COUNT(*) as cnt FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`artist`) = ? GROUP BY `artist` ORDER BY cnt DESC LIMIT 1;",
+          [guildId, qLower]
+        );
+        if (exactRows?.[0]?.artist) {
+          canonicalArtist = exactRows[0].artist;
+        } else {
+          const [likeRows] = await this._pool.execute(
+            "SELECT `artist`, COUNT(*) as cnt FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`artist`) LIKE ? AND `artist` != 'Unknown Artist' GROUP BY `artist` ORDER BY cnt DESC LIMIT 1;",
+            [guildId, `%${qLower}%`]
+          );
+          if (likeRows?.[0]?.artist) canonicalArtist = likeRows[0].artist;
+        }
+
+        if (!canonicalArtist) return null;
+
+        const [sumRows] = await this._pool.execute(
+          "SELECT COUNT(*) as totalPlays FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`artist`) = ?;",
+          [guildId, canonicalArtist.toLowerCase()]
+        );
+        const totalPlays = Number(sumRows?.[0]?.totalPlays) || 0;
+
+        const [rows] = await this._pool.execute(
+          "SELECT `user_id` as userId, COUNT(*) as count FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`artist`) = ? AND `user_id` IS NOT NULL AND `user_id` != 'system' GROUP BY `user_id` ORDER BY count DESC LIMIT ?;",
+          [guildId, canonicalArtist.toLowerCase(), lim]
+        );
+        return {
+          artist: canonicalArtist,
+          totalPlays,
+          listeners: (rows || []).map((r) => ({ userId: String(r.userId), count: Number(r.count) || 0 })),
+        };
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getWhoKnowsArtist error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.recent?.length) return null;
+    const matches = data.recent.filter((r) => r.artist && r.artist.toLowerCase().includes(qLower) && r.artist !== "Unknown Artist");
+    if (matches.length === 0) return null;
+    const exact = matches.find((r) => r.artist.toLowerCase() === qLower);
+    const canonical = exact ? exact.artist : matches[0].artist;
+    const filtered = matches.filter((r) => r.artist.toLowerCase() === canonical.toLowerCase());
+    const userCounts = new Map();
+    for (const r of filtered) {
+      if (r.userId && r.userId !== "system") {
+        userCounts.set(String(r.userId), (userCounts.get(String(r.userId)) || 0) + 1);
+      }
+    }
+    const listeners = [...userCounts.entries()]
+      .map(([userId, count]) => ({ userId, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, lim);
+    return { artist: canonical, totalPlays: filtered.length, listeners };
+  }
+
+  /**
+   * Rank listeners in a guild for a given track (native WhoKnowsTrack replacement).
+   * @param {string} guildId
+   * @param {string} titleQuery
+   * @param {number} [limit=10]
+   * @returns {Promise<{ title: string, artist: string, totalPlays: number, listeners: Array<{ userId: string, count: number }> }|null>}
+   */
+  async getWhoKnowsTrack(guildId, titleQuery, limit = 10) {
+    const q = String(titleQuery ?? "").trim();
+    if (!guildId || !q) return null;
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+    const qLower = q.toLowerCase();
+
+    if (this._pool) {
+      try {
+        let match = null;
+        const [exactRows] = await this._pool.execute(
+          "SELECT `title`, `artist`, COUNT(*) as cnt FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`title`) = ? GROUP BY `title`, `artist` ORDER BY cnt DESC LIMIT 1;",
+          [guildId, qLower]
+        );
+        if (exactRows?.[0]?.title) {
+          match = exactRows[0];
+        } else {
+          const [likeRows] = await this._pool.execute(
+            "SELECT `title`, `artist`, COUNT(*) as cnt FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`title`) LIKE ? GROUP BY `title`, `artist` ORDER BY cnt DESC LIMIT 1;",
+            [guildId, `%${qLower}%`]
+          );
+          if (likeRows?.[0]?.title) match = likeRows[0];
+        }
+        if (!match) return null;
+
+        const [sumRows] = await this._pool.execute(
+          "SELECT COUNT(*) as totalPlays FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`title`) = ? AND LOWER(`artist`) = ?;",
+          [guildId, match.title.toLowerCase(), String(match.artist || "").toLowerCase()]
+        );
+        const totalPlays = Number(sumRows?.[0]?.totalPlays) || 0;
+
+        const [rows] = await this._pool.execute(
+          "SELECT `user_id` as userId, COUNT(*) as count FROM `guild_track_stats` WHERE `guild_id` = ? AND LOWER(`title`) = ? AND LOWER(`artist`) = ? AND `user_id` IS NOT NULL AND `user_id` != 'system' GROUP BY `user_id` ORDER BY count DESC LIMIT ?;",
+          [guildId, match.title.toLowerCase(), String(match.artist || "").toLowerCase(), lim]
+        );
+        return {
+          title: match.title,
+          artist: match.artist || "Unknown Artist",
+          totalPlays,
+          listeners: (rows || []).map((r) => ({ userId: String(r.userId), count: Number(r.count) || 0 })),
+        };
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getWhoKnowsTrack error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.recent?.length) return null;
+    const matches = data.recent.filter((r) => r.title && r.title.toLowerCase().includes(qLower));
+    if (matches.length === 0) return null;
+    const exact = matches.find((r) => r.title.toLowerCase() === qLower);
+    const seed = exact ?? matches[0];
+    const filtered = matches.filter(
+      (r) => r.title.toLowerCase() === seed.title.toLowerCase() && (r.artist || "").toLowerCase() === (seed.artist || "").toLowerCase()
+    );
+    const userCounts = new Map();
+    for (const r of filtered) {
+      if (r.userId && r.userId !== "system") {
+        userCounts.set(String(r.userId), (userCounts.get(String(r.userId)) || 0) + 1);
+      }
+    }
+    const listeners = [...userCounts.entries()]
+      .map(([userId, count]) => ({ userId, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, lim);
+    return { title: seed.title, artist: seed.artist || "Unknown Artist", totalPlays: filtered.length, listeners };
+  }
+
+  /**
+   * Get top artists for a guild or global scope.
+   * @param {string} guildId
+   * @param {string} [timeframe="month"] - "day" | "week" | "month" | "year" | "all" | "global"
+   * @param {number} [limit=10]
+   * @returns {Promise<Array<{ artist: string, count: number, uniqueTracks: number }>>}
+   */
+  async getTopArtists(guildId, timeframe = "month", limit = 10) {
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+    const isGlobal = timeframe === "global" || guildId === "global";
+
+    if (this._pool) {
+      try {
+        if (isGlobal) {
+          const [rows] = await this._pool.execute(
+            "SELECT `artist`, SUM(`play_count`) as count, COUNT(DISTINCT `title`) as uniqueTracks FROM `guild_song_counts` WHERE `guild_id` = 'global' AND `artist` != 'Unknown Artist' AND `artist` != '' GROUP BY `artist` ORDER BY count DESC LIMIT ?;",
+            [lim]
+          );
+          if (rows && rows.length > 0) {
+            return rows.map((r) => ({
+              artist: r.artist,
+              count: Number(r.count) || 0,
+              uniqueTracks: Number(r.uniqueTracks) || 0,
+            }));
+          }
+        } else {
+          const tfClause = this._timeframeClause(timeframe);
+          const sql = timeframe === "all"
+            ? "SELECT `artist`, SUM(`play_count`) as count, COUNT(DISTINCT `title`) as uniqueTracks FROM `guild_song_counts` WHERE `guild_id` = ? AND `artist` != 'Unknown Artist' AND `artist` != '' GROUP BY `artist` ORDER BY count DESC LIMIT ?;"
+            : `SELECT \`artist\`, COUNT(*) as count, COUNT(DISTINCT \`title\`) as uniqueTracks FROM \`guild_track_stats\` WHERE \`guild_id\` = ? AND \`artist\` != 'Unknown Artist' AND \`artist\` != '' ${tfClause} GROUP BY \`artist\` ORDER BY count DESC LIMIT ?;`;
+          const [rows] = await this._pool.execute(sql, [guildId, lim]);
+          if (rows && rows.length > 0) {
+            return rows.map((r) => ({
+              artist: r.artist,
+              count: Number(r.count) || 0,
+              uniqueTracks: Number(r.uniqueTracks) || 0,
+            }));
+          }
+        }
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getTopArtists error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(isGlobal ? "global" : guildId);
+    if (!data || data.totalPlays === 0) return [];
+    const cutoff = isGlobal || timeframe === "all" ? 0 : this._timeframeCutoffMs(timeframe);
+    const map = new Map();
+    const source = cutoff > 0 ? (data.recent || []).filter((r) => r.ts >= cutoff) : Object.values(data.songs || {});
+    for (const item of source) {
+      if (!item.artist || item.artist === "Unknown Artist") continue;
+      if (!map.has(item.artist)) map.set(item.artist, { artist: item.artist, count: 0, titles: new Set() });
+      const entry = map.get(item.artist);
+      entry.count += Number(item.count) || 1;
+      if (item.title) entry.titles.add(item.title.toLowerCase());
+    }
+    return [...map.values()]
+      .map((e) => ({ artist: e.artist, count: e.count, uniqueTracks: e.titles.size }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, lim);
+  }
+
+  /**
+   * Compute server artist crowns: the #1 human listener for each of the guild's top artists.
+   * @param {string} guildId
+   * @param {number} [limit=10]
+   * @returns {Promise<Array<{ userId: string, crowns: number, topArtists: string[] }>>}
+   */
+  async getServerCrowns(guildId, limit = 10) {
+    if (!guildId) return [];
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+
+    if (this._pool) {
+      try {
+        const [rows] = await this._pool.execute(`
+          SELECT \`artist\`, \`user_id\` as userId, COUNT(*) as cnt
+          FROM \`guild_track_stats\`
+          WHERE \`guild_id\` = ?
+            AND \`user_id\` IS NOT NULL
+            AND \`user_id\` != 'system'
+            AND \`artist\` != 'Unknown Artist'
+            AND \`artist\` != ''
+          GROUP BY \`artist\`, \`user_id\`
+          ORDER BY \`artist\` ASC, cnt DESC;
+        `, [guildId]);
+
+        if (rows && rows.length > 0) {
+          const seenArtists = new Set();
+          const crownMap = new Map();
+          for (const r of rows) {
+            const artistKey = String(r.artist).toLowerCase();
+            if (seenArtists.has(artistKey)) continue;
+            seenArtists.add(artistKey);
+            const uid = String(r.userId);
+            if (!crownMap.has(uid)) crownMap.set(uid, { userId: uid, crowns: 0, artists: [] });
+            const entry = crownMap.get(uid);
+            entry.crowns += 1;
+            entry.artists.push({ name: r.artist, count: Number(r.cnt) || 0 });
+          }
+          return [...crownMap.values()]
+            .map((e) => ({
+              userId: e.userId,
+              crowns: e.crowns,
+              topArtists: e.artists.sort((a, b) => b.count - a.count).slice(0, 3).map((a) => a.name),
+            }))
+            .sort((a, b) => b.crowns - a.crowns)
+            .slice(0, lim);
+        }
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getServerCrowns error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.recent?.length) return [];
+    const artistUserMap = new Map();
+    for (const r of data.recent) {
+      if (!r.userId || r.userId === "system" || !r.artist || r.artist === "Unknown Artist") continue;
+      const ak = r.artist.toLowerCase();
+      if (!artistUserMap.has(ak)) artistUserMap.set(ak, { name: r.artist, users: new Map() });
+      const uMap = artistUserMap.get(ak).users;
+      const uid = String(r.userId);
+      uMap.set(uid, (uMap.get(uid) || 0) + 1);
+    }
+    const crownMap = new Map();
+    for (const { name, users } of artistUserMap.values()) {
+      const winner = [...users.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (!winner) continue;
+      const [uid, count] = winner;
+      if (!crownMap.has(uid)) crownMap.set(uid, { userId: uid, crowns: 0, artists: [] });
+      const entry = crownMap.get(uid);
+      entry.crowns += 1;
+      entry.artists.push({ name, count });
+    }
+    return [...crownMap.values()]
+      .map((e) => ({
+        userId: e.userId,
+        crowns: e.crowns,
+        topArtists: e.artists.sort((a, b) => b.count - a.count).slice(0, 3).map((a) => a.name),
+      }))
+      .sort((a, b) => b.crowns - a.crowns)
+      .slice(0, lim);
+  }
+
+  /**
+   * Get the top listeners / DJs leaderboard for a guild.
+   * @param {string} guildId
+   * @param {string} [timeframe="all"] - "day" | "week" | "month" | "year" | "all"
+   * @param {number} [limit=10]
+   * @returns {Promise<Array<{ userId: string, count: number, totalHours: number }>>}
+   */
+  async getListenerLeaderboard(guildId, timeframe = "all", limit = 10) {
+    if (!guildId) return [];
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+
+    if (this._pool) {
+      try {
+        const tfClause = this._timeframeClause(timeframe);
+        const [rows] = await this._pool.execute(
+          `SELECT \`user_id\` as userId, COUNT(*) as count, COALESCE(SUM(\`duration_ms\`), 0) as totalDurationMs FROM \`guild_track_stats\` WHERE \`guild_id\` = ? AND \`user_id\` IS NOT NULL AND \`user_id\` != 'system' ${tfClause} GROUP BY \`user_id\` ORDER BY count DESC LIMIT ?;`,
+          [guildId, lim]
+        );
+        if (rows && rows.length > 0) {
+          return rows.map((r) => ({
+            userId: String(r.userId),
+            count: Number(r.count) || 0,
+            totalHours: Math.round(((Number(r.totalDurationMs) || 0) / 3_600_000) * 10) / 10,
+          }));
+        }
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getListenerLeaderboard error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.recent?.length) return [];
+    const cutoff = timeframe === "all" ? 0 : this._timeframeCutoffMs(timeframe);
+    const map = new Map();
+    for (const r of data.recent) {
+      if (!r.userId || r.userId === "system" || (cutoff > 0 && r.ts < cutoff)) continue;
+      const uid = String(r.userId);
+      if (!map.has(uid)) map.set(uid, { userId: uid, count: 0, totalDurationMs: 0 });
+      const entry = map.get(uid);
+      entry.count += 1;
+      entry.totalDurationMs += Number(r.durationMs) || 0;
+    }
+    return [...map.values()]
+      .map((e) => ({
+        userId: e.userId,
+        count: e.count,
+        totalHours: Math.round((e.totalDurationMs / 3_600_000) * 10) / 10,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, lim);
+  }
+
+  /**
+   * Get recently played tracks for a guild (optionally filtered to one user).
+   * @param {string} guildId
+   * @param {string|null} [userId=null]
+   * @param {number} [limit=10]
+   * @returns {Promise<Array<{ title: string, artist: string, userId: string|null, durationMs: number, playedAt: number }>>}
+   */
+  async getRecentTracks(guildId, userId = null, limit = 10) {
+    if (!guildId) return [];
+    const lim = Math.max(1, Math.min(25, Number(limit) || 10));
+
+    if (this._pool) {
+      try {
+        const sql = userId
+          ? "SELECT `title`, `artist`, `user_id` as userId, `duration_ms` as durationMs, `played_at` as playedAt FROM `guild_track_stats` WHERE `guild_id` = ? AND `user_id` = ? ORDER BY `played_at` DESC LIMIT ?;"
+          : "SELECT `title`, `artist`, `user_id` as userId, `duration_ms` as durationMs, `played_at` as playedAt FROM `guild_track_stats` WHERE `guild_id` = ? ORDER BY `played_at` DESC LIMIT ?;";
+        const params = userId ? [guildId, userId, lim] : [guildId, lim];
+        const [rows] = await this._pool.execute(sql, params);
+        if (rows && rows.length > 0) {
+          return rows.map((r) => ({
+            title: r.title,
+            artist: r.artist || "Unknown Artist",
+            userId: r.userId ? String(r.userId) : null,
+            durationMs: Number(r.durationMs) || 0,
+            playedAt: r.playedAt ? new Date(r.playedAt).getTime() : Date.now(),
+          }));
+        }
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getRecentTracks error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.recent?.length) return [];
+    const list = userId
+      ? data.recent.filter((r) => String(r.userId) === String(userId))
+      : data.recent;
+    return list.slice(0, lim).map((r) => ({
+      title: r.title,
+      artist: r.artist || "Unknown Artist",
+      userId: r.userId ? String(r.userId) : null,
+      durationMs: Number(r.durationMs) || 0,
+      playedAt: Number(r.ts) || Date.now(),
+    }));
+  }
+
+  /**
+   * Native co-play recommendation engine replacing Last.fm similar tracks:
+   * finds songs frequently played in the same communities that played the seed track/artist.
+   * @param {string} guildId
+   * @param {string} title
+   * @param {string} artist
+   * @param {number} [limit=8]
+   * @returns {Promise<Array<{ title: string, artist: string, score: number }>>}
+   */
+  async getSimilarTracksFromHistory(guildId, title, artist, limit = 8) {
+    const cleanTitle = String(title ?? "").trim().toLowerCase();
+    const cleanArtist = String(artist ?? "").trim().toLowerCase();
+    if (!cleanTitle && !cleanArtist) return [];
+    const lim = Math.max(1, Math.min(25, Number(limit) || 8));
+
+    if (this._pool) {
+      try {
+        const [seedGuilds] = await this._pool.execute(`
+          SELECT \`guild_id\`
+          FROM \`guild_track_stats\`
+          WHERE \`guild_id\` != 'global'
+            AND \`artist\` != 'Unknown Artist'
+            AND (LOWER(\`title\`) = ? OR (? != '' AND LOWER(\`artist\`) = ?))
+          GROUP BY \`guild_id\`
+          ORDER BY MAX(\`played_at\`) DESC
+          LIMIT 30;
+        `, [cleanTitle, cleanArtist, cleanArtist]);
+
+        const gids = (seedGuilds || []).map((r) => r.guild_id).filter(Boolean);
+        if (gids.length > 0) {
+          const placeholders = gids.map(() => "?").join(",");
+          const [rows] = await this._pool.execute(
+            `SELECT \`title\`, \`artist\`, SUM(\`play_count\`) as score FROM \`guild_song_counts\` WHERE \`guild_id\` IN (${placeholders}) AND \`artist\` != 'Unknown Artist' AND \`artist\` != '' AND LOWER(\`title\`) != ? GROUP BY \`title\`, \`artist\` ORDER BY score DESC LIMIT ?;`,
+            [...gids, cleanTitle || "__none__", lim]
+          );
+          if (rows && rows.length > 0) {
+            return rows.map((r) => ({
+              title: r.title,
+              artist: r.artist,
+              score: Number(r.score) || 0,
+            }));
+          }
+        }
+      } catch (err) {
+        logger.warn("[GuildStats] MySQL getSimilarTracksFromHistory error:", err?.message);
+      }
+    }
+
+    const data = this._getGuildData(guildId);
+    if (!data || !data.songs) return [];
+    return Object.values(data.songs)
+      .filter((s) => s.artist && s.artist !== "Unknown Artist" && s.title.toLowerCase() !== cleanTitle)
+      .sort((a, b) => (b.count || 0) - (a.count || 0))
+      .slice(0, lim)
+      .map((s) => ({ title: s.title, artist: s.artist, score: s.count || 0 }));
   }
 
   /**
